@@ -371,6 +371,11 @@
 
         const cancelPill =
           rx.eventType === '取消' ? '<span class="pill pill-danger">取消</span>' : '';
+        const newPatientPill =
+          window.ClinicalRules.findPreviousPrescription &&
+          !window.ClinicalRules.findPreviousPrescription(rx, state.prescriptions)
+            ? '<span class="pill pill-newpatient" title="読み込み済みデータに前回処方なし（読込範囲外の可能性あり）">🆕 前回データなし</span>'
+            : '';
         const pastedPill = rx.workflow?.pastedToPharmy
           ? '<span class="pill pill-status-pasted">✓ ファーミー転記済</span>'
           : '';
@@ -404,6 +409,7 @@
             <div class="badge-row">
               <span class="pill ${statusClass}">${status === '送信済' ? '✓ ' : ''}${escapeHtml(status)}</span>
               ${pastedPill}
+              ${newPatientPill}
               ${cancelPill}
               ${badgesHtml}
             </div>
@@ -900,6 +906,7 @@
         <div class="status-banner ${statusBannerClass}">${escapeHtml(statusText)}</div>
       </section>
 
+      ${prevDisplay ? '' : '<div class="newpatient-banner">🆕 前回データなし：初来局の可能性があります（読み込み済み '+state.prescriptions.length+'件内に同一患者の前回処方なし）。初回面談・アレルギー/副作用歴・併用薬を確認してください。</div>'}
       ${renderPreviousCompareHtml(prevDisplay, diff)}
 
       <section class="section-card">

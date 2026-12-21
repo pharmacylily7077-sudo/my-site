@@ -1725,3 +1725,21 @@ button,
     flex: 1;
   }
 }
+
+.pill-newpatient {
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #fde047;
+}
+:root[data-theme="light"] .pill-newpatient {
+  color: #854d0e;
+}
+.newpatient-banner {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  font-size: 13px;
+  line-height: 1.5;
+}
