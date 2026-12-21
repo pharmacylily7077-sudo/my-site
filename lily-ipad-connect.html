@@ -3270,7 +3270,25 @@ button,
     const checkedCount = Object.values(st.checkedDrugs || {}).filter(Boolean).length;
     const totalCount = (rx.drugs || []).length;
 
-    const sLines = selectedS.length ? selectedS.map((c) => c.text) : [S_PLACEHOLDER];
+    let sLines;
+    if (selectedS.length) {
+      sLines = selectedS.map((c) => c.text);
+    } else {
+      // S未選択時は、蓋然性の高い標準文を自動下書き（本人の訴えと違えば修正する前提）
+      const riskIdSet = new Set((analysis.badges || []).map((b) => b.id));
+      const autoIds = ['s_fine', 's_no_left', 's_no_ade'];
+      if (
+        riskIdSet.has('self_injection_hypoglycemia') ||
+        riskIdSet.has('anticoagulant') ||
+        riskIdSet.has('antiplatelet')
+      ) {
+        autoIds.push('s_hypo_none');
+      }
+      sLines = autoIds
+        .map((id) => S_CHIPS.find((c) => c.id === id))
+        .filter(Boolean)
+        .map((c) => c.text);
+    }
 
     const doctorLabel =
       !opts.privacyMode && rx.clinic?.doctor ? `（${rx.clinic.doctor}）` : '';
