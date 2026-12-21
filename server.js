@@ -6,6 +6,7 @@ const path = require('path');
 const os = require('os');
 const NsipsParser = require('./js/nsips-parser');
 const ClinicalRules = require('./js/clinical-rules');
+const JahisExport = require('./js/jahis-export');
 
 const ROOT_DIR = __dirname;
 const MIME_TYPES = {
@@ -28,6 +29,10 @@ function parseArgs(argv) {
       opts.port = Number(argv[++i]);
     } else if (argv[i] === '--nsips-dir' && argv[i + 1]) {
       opts.nsipsDir = argv[++i];
+    } else if (argv[i] === '--outbox-dir' && argv[i + 1]) {
+      opts.outboxDir = argv[++i];
+    } else if (argv[i] === '--ssd-dir' && argv[i + 1]) {
+      opts.ssdDir = argv[++i];
     } else if (argv[i] === '--host' && argv[i + 1]) {
       opts.host = argv[++i];
     }
@@ -54,6 +59,10 @@ function createNsipsServer(options = {}) {
   let nsipsDir = path.resolve(
     options.nsipsDir || process.env.NSIPS_DIR || path.join(ROOT_DIR, 'nsips-sample')
   );
+  let outboxDir = path.resolve(
+    options.outboxDir || process.env.OUTBOX_DIR || path.join(nsipsDir, 'OUTBOX')
+  );
+  let ssdDir = options.ssdDir || process.env.SSD_DIR ? path.resolve(options.ssdDir || process.env.SSD_DIR) : '';
   const stateFile = options.stateFile || path.join(ROOT_DIR, '.data', 'rx-state.json');
 
   const prescriptions = new Map(); // id -> enriched rx object
@@ -297,6 +306,8 @@ function createNsipsServer(options = {}) {
         ok: true,
         mode: 'live',
         nsipsDir,
+        outboxDir,
+        ssdDir,
         watchDirs: getWatchDirs(),
         count: prescriptions.size,
         clients: sseClients.size,
@@ -309,6 +320,8 @@ function createNsipsServer(options = {}) {
       return sendJson(res, 200, {
         ok: true,
         nsipsDir,
+        outboxDir,
+        ssdDir,
         prescriptions: getSortedList(),
       });
     }
@@ -320,7 +333,7 @@ function createNsipsServer(options = {}) {
         Connection: 'keep-alive',
         'Access-Control-Allow-Origin': '*',
       });
-      res.write(`event: connected\ndata: ${JSON.stringify({ nsipsDir, ts: Date.now() })}\n\n`);
+      res.write(`event: connected\ndata: ${JSON.stringify({ nsipsDir, outboxDir, ssdDir, ts: Date.now() })}\n\n`);
       res.write(
         `event: snapshot\ndata: ${JSON.stringify({ prescriptions: getSortedList() })}\n\n`
       );
@@ -359,6 +372,72 @@ function createNsipsServer(options = {}) {
         return sendJson(res, 200, { ok: true, id, workflow: nextState });
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (pathname === '/api/export-yakureki' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const id = String(body.id || (body.prescription && body.prescription.id) || '');
+        const rx = prescriptions.get(id) || body.prescription;
+        if (!rx) {
+          return sendJson(res, 404, { ok: false, error: '対象の処方データが見つかりません' });
+        }
+        const wf = body.workflow || rx.workflow || {};
+        const safeId = (id || `rx_${Date.now()}`).replace(/[^\w.-]/g, '_');
+
+        const czkDataDir = path.join(outboxDir, 'JAHISCZK', 'DATA');
+        const czkIndexDir = path.join(outboxDir, 'JAHISCZK', 'INDEX');
+        fs.mkdirSync(czkDataDir, { recursive: true });
+        fs.mkdirSync(czkIndexDir, { recursive: true });
+
+        const czkName = `CZK_${safeId}.csv`;
+        const czkBytes = JahisExport.buildJahisCzkCsv(rx, wf, { shiftJis: true });
+        fs.writeFileSync(path.join(czkDataDir, czkName), czkBytes);
+
+        const idxBytes = JahisExport.encodeShiftJis(
+          `${rx.queueNumber || '1'},1,${new Date().toISOString().slice(0, 10).replace(/-/g, '')},${czkName}\r\n`
+        );
+        fs.writeFileSync(path.join(czkIndexDir, `IDX_${czkName}`), idxBytes);
+
+        const txtContent = JahisExport.buildYakurekiText(rx, wf);
+        const txtPath = path.join(outboxDir, `SOAP_${safeId}.txt`);
+        fs.writeFileSync(txtPath, txtContent, 'utf8');
+
+        const writtenFiles = [path.join(czkDataDir, czkName), txtPath];
+
+        if (ssdDir) {
+          const ym = (rx.rxDate || new Date().toISOString().slice(0, 10)).slice(0, 7) || 'archive';
+          const ssdMonthDir = path.join(ssdDir, ym);
+          fs.mkdirSync(ssdMonthDir, { recursive: true });
+          const ssdCsvPath = path.join(ssdMonthDir, czkName);
+          const ssdTxtPath = path.join(ssdMonthDir, `SOAP_${safeId}.txt`);
+          fs.writeFileSync(ssdCsvPath, czkBytes);
+          fs.writeFileSync(ssdTxtPath, txtContent, 'utf8');
+          fs.appendFileSync(
+            path.join(ssdDir, 'yakureki-archive.jsonl'),
+            JSON.stringify({
+              savedAt: new Date().toISOString(),
+              id: rx.id,
+              rxDate: rx.rxDate,
+              patient: rx.patient,
+              clinic: rx.clinic,
+              drugs: rx.drugs,
+              workflow: wf,
+            }) + '\n',
+            'utf8'
+          );
+          writtenFiles.push(ssdCsvPath, ssdTxtPath);
+        }
+
+        return sendJson(res, 200, {
+          ok: true,
+          outboxDir,
+          ssdDir,
+          files: writtenFiles,
+        });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: err.message });
       }
     }
 
@@ -456,24 +535,37 @@ function createNsipsServer(options = {}) {
     if (pathname === '/api/config' && req.method === 'POST') {
       try {
         const body = await readJsonBody(req);
-        if (!body.nsipsDir || typeof body.nsipsDir !== 'string') {
-          return sendJson(res, 400, { ok: false, error: 'nsipsDir is required' });
+        if (body.nsipsDir && typeof body.nsipsDir === 'string') {
+          const resolved = path.resolve(body.nsipsDir);
+          if (!fs.existsSync(resolved)) {
+            return sendJson(res, 400, {
+              ok: false,
+              error: `指定フォルダが見つかりません: ${resolved}`,
+            });
+          }
+          nsipsDir = resolved;
+          prescriptions.clear();
+          fileSignatures.clear();
+          restartWatchers();
+          broadcastSse('snapshot', { prescriptions: getSortedList() });
         }
-        const resolved = path.resolve(body.nsipsDir);
-        if (!fs.existsSync(resolved)) {
-          return sendJson(res, 400, {
-            ok: false,
-            error: `指定フォルダが見つかりません: ${resolved}`,
-          });
+        if (body.outboxDir && typeof body.outboxDir === 'string') {
+          outboxDir = path.resolve(body.outboxDir);
+          fs.mkdirSync(outboxDir, { recursive: true });
         }
-        nsipsDir = resolved;
-        prescriptions.clear();
-        fileSignatures.clear();
-        restartWatchers();
-        broadcastSse('snapshot', { prescriptions: getSortedList() });
+        if (typeof body.ssdDir === 'string') {
+          if (body.ssdDir.trim() === '') {
+            ssdDir = '';
+          } else {
+            ssdDir = path.resolve(body.ssdDir);
+            fs.mkdirSync(ssdDir, { recursive: true });
+          }
+        }
         return sendJson(res, 200, {
           ok: true,
           nsipsDir,
+          outboxDir,
+          ssdDir,
           watchDirs: getWatchDirs(),
           count: prescriptions.size,
         });

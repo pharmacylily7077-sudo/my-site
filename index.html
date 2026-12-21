@@ -78,7 +78,8 @@
 
       <footer class="bottom-bar">
         <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
-        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・完了にする</button>
+        <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
+        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
       </footer>
     </main>
   </div>
@@ -108,26 +109,37 @@
           <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
-          <input id="nsipsDirInput" type="text" placeholder="サーバー監視フォルダ変更 (例: C:\NSIPS)">
-          <button id="updateDirBtn" type="button" class="btn-secondary">フォルダ変更</button>
+          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\NSIPS)">
+          <button id="updateDirBtn" type="button" class="btn-secondary">監視先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\NSIPS\OUTBOX)">
+          <button id="updateOutboxBtn" type="button" class="btn-secondary">出力先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="ssdDirInput" type="text" placeholder="外付けSSD保存先 (例: E:\YakurekiSSD)">
+          <button id="updateSsdBtn" type="button" class="btn-secondary">SSD先変更</button>
         </div>
       </div>
 
       <div class="modal-section">
-        <h3>2. ブラウザ直結 NSIPS フォルダ監視（PCブラウザ向け）</h3>
+        <h3>2. ブラウザ直結 NSIPS監視 / SSD直接バックアップ</h3>
         <p>
-          サーバーを立てずに、Chrome / Edge からPC上の <code>NSIPS</code>（または <code>DATA</code>）フォルダを直接選択して2秒ごとに自動監視します（外部送信なし）。
+          Chrome / Edge 等では PC や外付け SSD のフォルダを直接選んで、読み込み監視や自動保存ができます（外部送信なし）。
         </p>
-        <div>
-          <button id="pickBrowserFolderBtn" type="button" class="btn-primary-sm">📂 フォルダを選択してリアルタイム監視</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="pickBrowserFolderBtn" type="button" class="btn-primary-sm">📂 監視フォルダを選択</button>
+          <button id="pickSsdFolderBtn" type="button" class="btn-secondary">💾 SSDバックアップ先を選択</button>
         </div>
       </div>
 
       <div class="modal-section">
-        <h3>3. NSIPS / JAHIS ファイル手動取り込み（Shift-JIS対応）</h3>
-        <p>レセコンから出力された <code>.txt</code> / <code>.csv</code> / <code>.dat</code> ファイルを直接読み込みます。</p>
-        <div>
+        <h3>3. iPad単体でのファイル読込＆SSD・ファイル保存</h3>
+        <p>iPad の「ファイル」アプリ経由で外付けSSD上の NSIPS を読み込み、完成した薬歴CSV/記録をそのままSSDへ保存できます。</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <input id="manualFileInput" type="file" accept=".txt,.csv,.dat,.nsips" multiple>
+          <button id="batchCsvBtn" type="button" class="btn-secondary">📊 完了分まとめCSV保存</button>
+          <button id="ssdArchiveBtn" type="button" class="btn-secondary">💾 SSD保存用アーカイブ(.txt)</button>
         </div>
       </div>
     </div>
@@ -137,6 +149,7 @@
 
   <script src="js/nsips-parser.js"></script>
   <script src="js/clinical-rules.js"></script>
+  <script src="js/jahis-export.js"></script>
   <script src="js/demo-data.js"></script>
   <script src="js/app.js"></script>
 </body>

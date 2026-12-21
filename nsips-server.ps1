@@ -1,5 +1,7 @@
 ﻿param(
   [string]$NsipsDir = "",
+  [string]$OutboxDir = "",
+  [string]$SsdDir = "",
   [int]$Port = 3000,
   [switch]$PickFolder
 )
@@ -27,6 +29,12 @@ if ([string]::IsNullOrWhiteSpace($NsipsDir)) {
 }
 
 $NsipsDir = (Resolve-Path $NsipsDir).Path
+if ([string]::IsNullOrWhiteSpace($OutboxDir)) {
+  $OutboxDir = if ($env:OUTBOX_DIR) { $env:OUTBOX_DIR } else { Join-Path $NsipsDir "OUTBOX" }
+}
+if ([string]::IsNullOrWhiteSpace($SsdDir) -and $env:SSD_DIR) {
+  $SsdDir = $env:SSD_DIR
+}
 $DataDir = Join-Path $RootDir ".data"
 $StateFile = Join-Path $DataDir "rx-state.json"
 if (-not (Test-Path $DataDir)) {
@@ -192,6 +200,8 @@ try {
         sse       = $false
         pollMs    = 1500
         nsipsDir  = $NsipsDir
+        outboxDir = $OutboxDir
+        ssdDir    = $SsdDir
         watchDirs = @(Get-WatchDirs)
         count     = $files.Count
         localIps  = @($ips)
@@ -204,6 +214,8 @@ try {
       Send-Json $res 200 ([ordered]@{
         ok            = $true
         nsipsDir      = $NsipsDir
+        outboxDir     = $OutboxDir
+        ssdDir        = $SsdDir
         rawFiles      = @($files)
         workflowState = $WorkflowState
       })
@@ -219,6 +231,50 @@ try {
       $WorkflowState[$id] = $bodyObj
       Save-WorkflowState
       Send-Json $res 200 ([ordered]@{ ok = $true; id = $id; workflow = $bodyObj })
+      continue
+    }
+
+    if ($path -eq "/api/export-yakureki" -and $req.HttpMethod -eq "POST") {
+      $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+      $bodyText = $reader.ReadToEnd()
+      $reader.Close()
+      $bodyObj = $bodyText | ConvertFrom-Json
+      $safeId = ([string]$bodyObj.id) -replace '[^\w.-]', '_'
+      if ([string]::IsNullOrWhiteSpace($safeId)) { $safeId = "rx_$(Get-Date -Format 'yyyyMMddHHmmss')" }
+
+      $czkData = Join-Path $OutboxDir "JAHISCZK\DATA"
+      $czkIdx = Join-Path $OutboxDir "JAHISCZK\INDEX"
+      New-Item -ItemType Directory -Path $czkData -Force | Out-Null
+      New-Item -ItemType Directory -Path $czkIdx -Force | Out-Null
+
+      $sjis = [System.Text.Encoding]::GetEncoding(932)
+      $czkPath = Join-Path $czkData "CZK_${safeId}.csv"
+      $idxPath = Join-Path $czkIdx "IDX_CZK_${safeId}.csv"
+      $txtPath = Join-Path $OutboxDir "SOAP_${safeId}.txt"
+
+      if ($bodyObj.jahisCsv) {
+        [System.IO.File]::WriteAllText($czkPath, [string]$bodyObj.jahisCsv, $sjis)
+      }
+      if ($bodyObj.indexLine) {
+        [System.IO.File]::WriteAllText($idxPath, [string]$bodyObj.indexLine, $sjis)
+      }
+      if ($bodyObj.yakurekiText) {
+        [System.IO.File]::WriteAllText($txtPath, [string]$bodyObj.yakurekiText, [System.Text.UTF8Encoding]::new($false))
+      }
+
+      $written = @($czkPath, $txtPath)
+      if (-not [string]::IsNullOrWhiteSpace($SsdDir)) {
+        $ym = Get-Date -Format "yyyy-MM"
+        $ssdMonth = Join-Path $SsdDir $ym
+        New-Item -ItemType Directory -Path $ssdMonth -Force | Out-Null
+        $ssdCsv = Join-Path $ssdMonth "CZK_${safeId}.csv"
+        $ssdTxt = Join-Path $ssdMonth "SOAP_${safeId}.txt"
+        if ($bodyObj.jahisCsv) { [System.IO.File]::WriteAllText($ssdCsv, [string]$bodyObj.jahisCsv, $sjis) }
+        if ($bodyObj.yakurekiText) { [System.IO.File]::WriteAllText($ssdTxt, [string]$bodyObj.yakurekiText, [System.Text.UTF8Encoding]::new($false)) }
+        $written += @($ssdCsv, $ssdTxt)
+      }
+
+      Send-Json $res 200 ([ordered]@{ ok = $true; outboxDir = $OutboxDir; ssdDir = $SsdDir; files = $written })
       continue
     }
 
@@ -250,13 +306,25 @@ try {
       $bodyText = $reader.ReadToEnd()
       $reader.Close()
       $bodyObj = $bodyText | ConvertFrom-Json
-      if (-not $bodyObj.nsipsDir -or -not (Test-Path $bodyObj.nsipsDir -PathType Container)) {
-        Send-Json $res 400 ([ordered]@{ ok = $false; error = "指定フォルダが見つかりません" })
-        continue
+      if ($bodyObj.nsipsDir) {
+        if (-not (Test-Path $bodyObj.nsipsDir -PathType Container)) {
+          Send-Json $res 400 ([ordered]@{ ok = $false; error = "指定フォルダが見つかりません" })
+          continue
+        }
+        $NsipsDir = (Resolve-Path $bodyObj.nsipsDir).Path
       }
-      $NsipsDir = (Resolve-Path $bodyObj.nsipsDir).Path
+      if ($bodyObj.outboxDir) {
+        $OutboxDir = [string]$bodyObj.outboxDir
+        New-Item -ItemType Directory -Path $OutboxDir -Force | Out-Null
+      }
+      if ($null -ne $bodyObj.ssdDir) {
+        $SsdDir = [string]$bodyObj.ssdDir
+        if (-not [string]::IsNullOrWhiteSpace($SsdDir)) {
+          New-Item -ItemType Directory -Path $SsdDir -Force | Out-Null
+        }
+      }
       $files = Read-NsipsFiles
-      Send-Json $res 200 ([ordered]@{ ok = $true; nsipsDir = $NsipsDir; count = $files.Count })
+      Send-Json $res 200 ([ordered]@{ ok = $true; nsipsDir = $NsipsDir; outboxDir = $OutboxDir; ssdDir = $SsdDir; count = $files.Count })
       continue
     }
 

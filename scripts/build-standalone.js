@@ -10,6 +10,7 @@ const css = fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8');
 const jsFiles = [
   'js/nsips-parser.js',
   'js/clinical-rules.js',
+  'js/jahis-export.js',
   'js/demo-data.js',
   'js/app.js',
 ];
@@ -27,7 +28,7 @@ let standalone = html.replace(
 );
 
 standalone = standalone.replace(
-  /\s*<script src="js\/nsips-parser\.js"><\/script>\s*<script src="js\/clinical-rules\.js"><\/script>\s*<script src="js\/demo-data\.js"><\/script>\s*<script src="js\/app\.js"><\/script>/,
+  /\s*<script src="js\/nsips-parser\.js"><\/script>\s*<script src="js\/clinical-rules\.js"><\/script>\s*<script src="js\/jahis-export\.js"><\/script>\s*<script src="js\/demo-data\.js"><\/script>\s*<script src="js\/app\.js"><\/script>/,
   () => `\n  <script>\n${bundledJs}\n  </script>`
 );
 

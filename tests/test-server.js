@@ -26,10 +26,15 @@ async function run() {
     'utf8'
   );
 
+  const outboxDir = path.join(tmpDir, 'OUTBOX');
+  const ssdDir = path.join(tmpDir, 'SSD_BACKUP');
+
   const srv = createNsipsServer({
     port: 0,
     host: '127.0.0.1',
     nsipsDir: tmpDir,
+    outboxDir,
+    ssdDir,
     stateFile,
     pollMs: 200,
   });
@@ -43,6 +48,7 @@ async function run() {
     const health = await healthRes.json();
     assert.strictEqual(health.ok, true);
     assert.strictEqual(health.count, 1);
+    assert.strictEqual(health.ssdDir, ssdDir);
 
     // 2. Connect SSE and wait for snapshot + live rx_added + state_updated
     const events = [];
@@ -97,7 +103,7 @@ async function run() {
     const postRes = await fetch(`${baseUrl}/api/prescriptions/202612211055_09/state`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: '送信済', selectedS: ['s_fine'] }),
+      body: JSON.stringify({ status: '送信済', selectedS: ['s_fine'], soapText: '【S】変わりなし' }),
     });
     const postJson = await postRes.json();
     assert.strictEqual(postJson.ok, true);
@@ -108,8 +114,20 @@ async function run() {
       3000
     );
 
+    // 5. Export yakureki to shared OUTBOX + dual SSD archive
+    const expRes = await fetch(`${baseUrl}/api/export-yakureki`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: '202612211055_09' }),
+    });
+    const expJson = await expRes.json();
+    assert.strictEqual(expJson.ok, true);
+    assert(fs.existsSync(path.join(outboxDir, 'JAHISCZK', 'DATA', 'CZK_202612211055_09.csv')));
+    assert(fs.existsSync(path.join(ssdDir, '2026-12', 'CZK_202612211055_09.csv')));
+    assert(fs.existsSync(path.join(ssdDir, 'yakureki-archive.jsonl')));
+
     sseReq.destroy();
-    console.log('✓ test-server.js passed all live SSE & persistence assertions');
+    console.log('✓ test-server.js passed all live SSE, outbox & SSD archive assertions');
   } finally {
     await srv.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });

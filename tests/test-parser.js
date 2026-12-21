@@ -76,11 +76,32 @@ assert.strictEqual(masked.patient.birthDate, '****-**-**');
 assert(masked.rawLines.every((l) => !l.includes('山田 花子')), 'Raw lines must not contain unmasked patient name');
 assert(masked.rawLines.every((l) => !l.includes('19840312')), 'Raw lines must not contain unmasked DOB');
 
+const JahisExport = require('../js/jahis-export');
+
 const privateSoap = ClinicalRules.buildSoapDraft(
   rx1,
   { checkedDrugs: {}, selectedS: [], selectedOP: [] },
   { privacyMode: true }
 );
 assert(!privateSoap.includes('鈴木 一郎'), 'Privacy SOAP must omit doctor name');
+
+// 6. Test Kasan detection & 1-tap auto-SOAP preset
+const kasan2 = ClinicalRules.detectKasanCandidates(rx2);
+assert(
+  kasan2.some((k) => k.id === 'kasan_highrisk'),
+  'Insulin/antiplatelet Rx should suggest kasan_highrisk'
+);
+const presetWf = ClinicalRules.applyStablePreset(rx2, {});
+assert.strictEqual(presetWf.status, '鑑査済');
+assert(presetWf.checkedKasan.includes('kasan_highrisk'), 'Preset should select kasan_highrisk');
+assert(presetWf.soapText.includes('特定薬剤管理指導加算1'), 'Preset SOAP should include kasan evidence');
+assert(presetWf.soapText.includes('次回：'), 'Preset SOAP should include next-visit follow-up plan');
+
+// 7. Test JAHIS Shift-JIS export roundtrip
+const czkBytes = JahisExport.buildJahisCzkCsv(rx2, presetWf, { shiftJis: true });
+assert(czkBytes instanceof Uint8Array);
+const czkDecoded = NsipsParser.decodeBytes(czkBytes);
+assert(czkDecoded.startsWith('JAHISCZK01'), 'JAHIS export must start with JAHISCZK01');
+assert(czkDecoded.includes('佐藤 健一'), 'JAHIS Shift-JIS roundtrip should preserve patient name');
 
 console.log('✓ test-parser.js passed all assertions');

@@ -1034,7 +1034,8 @@ select {
 
       <footer class="bottom-bar">
         <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
-        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・完了にする</button>
+        <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
+        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
       </footer>
     </main>
   </div>
@@ -1064,26 +1065,37 @@ select {
           <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
-          <input id="nsipsDirInput" type="text" placeholder="サーバー監視フォルダ変更 (例: C:\NSIPS)">
-          <button id="updateDirBtn" type="button" class="btn-secondary">フォルダ変更</button>
+          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\NSIPS)">
+          <button id="updateDirBtn" type="button" class="btn-secondary">監視先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\NSIPS\OUTBOX)">
+          <button id="updateOutboxBtn" type="button" class="btn-secondary">出力先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="ssdDirInput" type="text" placeholder="外付けSSD保存先 (例: E:\YakurekiSSD)">
+          <button id="updateSsdBtn" type="button" class="btn-secondary">SSD先変更</button>
         </div>
       </div>
 
       <div class="modal-section">
-        <h3>2. ブラウザ直結 NSIPS フォルダ監視（PCブラウザ向け）</h3>
+        <h3>2. ブラウザ直結 NSIPS監視 / SSD直接バックアップ</h3>
         <p>
-          サーバーを立てずに、Chrome / Edge からPC上の <code>NSIPS</code>（または <code>DATA</code>）フォルダを直接選択して2秒ごとに自動監視します（外部送信なし）。
+          Chrome / Edge 等では PC や外付け SSD のフォルダを直接選んで、読み込み監視や自動保存ができます（外部送信なし）。
         </p>
-        <div>
-          <button id="pickBrowserFolderBtn" type="button" class="btn-primary-sm">📂 フォルダを選択してリアルタイム監視</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="pickBrowserFolderBtn" type="button" class="btn-primary-sm">📂 監視フォルダを選択</button>
+          <button id="pickSsdFolderBtn" type="button" class="btn-secondary">💾 SSDバックアップ先を選択</button>
         </div>
       </div>
 
       <div class="modal-section">
-        <h3>3. NSIPS / JAHIS ファイル手動取り込み（Shift-JIS対応）</h3>
-        <p>レセコンから出力された <code>.txt</code> / <code>.csv</code> / <code>.dat</code> ファイルを直接読み込みます。</p>
-        <div>
+        <h3>3. iPad単体でのファイル読込＆SSD・ファイル保存</h3>
+        <p>iPad の「ファイル」アプリ経由で外付けSSD上の NSIPS を読み込み、完成した薬歴CSV/記録をそのままSSDへ保存できます。</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <input id="manualFileInput" type="file" accept=".txt,.csv,.dat,.nsips" multiple>
+          <button id="batchCsvBtn" type="button" class="btn-secondary">📊 完了分まとめCSV保存</button>
+          <button id="ssdArchiveBtn" type="button" class="btn-secondary">💾 SSD保存用アーカイブ(.txt)</button>
         </div>
       </div>
     </div>
@@ -1514,7 +1526,8 @@ select {
       patterns: [
         /インスリン|ノボラピッド|ヒューマログ|ランタス|トレシーバ|グラルギン|リブレ|ミチグリニド|グリメピリド|アマリール|グリクラジド|リベルサス|オゼンピック|マンジャロ|トルリシティ|ビクトーザ/i,
       ],
-      soapHint: '低血糖症状（冷汗・振戦・ふらつき）の有無および補食対応、注射手技・針の廃棄確認。',
+      soapHint: '低血糖症状（冷汗・振戦・ふらつき）の有無、ブドウ糖携行、注射部位ローテーション及び針廃棄を確認。',
+      nextPlan: '次回：低血糖エピソードの有無・HbA1c推移・注射手技の継続確認',
     },
     {
       id: 'anticoagulant',
@@ -1524,7 +1537,8 @@ select {
       patterns: [
         /エリキュース|アピキサバン|イグザレルト|リバーロキサバン|リクシアナ|エドキサバン|プラザキサ|ダビガトラン|ワーファリン|ワルファリン/i,
       ],
-      soapHint: '出血兆候（歯肉出血・鼻出血・皮下出血・黒色便等）の有無と飲み忘れ時の対応を確認。',
+      soapHint: '出血兆候（歯肉出血・鼻出血・皮下出血・黒色便）の有無、飲み忘れ時の対応及び歯科・検査予定を確認。',
+      nextPlan: '次回：出血兆候・内出血の有無及び併用市販薬（鎮痛薬等）の確認',
     },
     {
       id: 'antiplatelet',
@@ -1534,7 +1548,8 @@ select {
       patterns: [
         /バイアスピリン|クロピドグレル|プラビックス|エフィエント|プラスグレル|ブリリンタ|プレタール|シロスタゾール|パナルジン|オパルモン|リマプロスト/i,
       ],
-      soapHint: '出血傾向や内出血、歯科・内視鏡処置予定の有無を確認。',
+      soapHint: '出血傾向や内出血、消化器症状、歯科・内視鏡処置予定の有無を確認。',
+      nextPlan: '次回：皮下出血・胃部不快感の有無を確認',
     },
     {
       id: 'high_risk_immuno',
@@ -1545,6 +1560,7 @@ select {
         /メトトレキサート|リウマトレックス|タクロリムス|プログラフ|ネオーラル|シクロスポリン|ヒュミラ|エンブレル|アクテムラ|レミケード|オルミエント|リンヴォック|ゼルヤンツ|プレドニゾロン|プレドニン/i,
       ],
       soapHint: '感染症兆候（発熱・咳嗽・倦怠感）、服用曜日・休薬日（MTX等）、定期検査値を確認。',
+      nextPlan: '次回：発熱・感染症状の有無、休薬日遵守及び定期血液検査の結果確認',
     },
     {
       id: 'sglt2_sickday',
@@ -1555,6 +1571,18 @@ select {
         /ジャディアンス|フォシーガ|スーグラ|カナグル|デベルザ|ルセフィ|エンパグリフロジン|ダパグリフロジン/i,
       ],
       soapHint: '十分な水分摂取とシックデイ時（発熱・下痢・食欲不振）の休薬判断を説明。',
+      nextPlan: '次回：脱水症状・尿路感染症兆候の有無を確認',
+    },
+    {
+      id: 'inhaler_device',
+      label: '吸入薬(手技/うがい確認)',
+      tone: 'caution',
+      shortTag: '吸入デバイス',
+      patterns: [
+        /シムビコート|ブデホル|テリルジー|レルベア|スピリーバ|アドエア|フルティフォーム|パルミコート|アニュイティ|エナジア|ビレーズトリ/i,
+      ],
+      soapHint: '吸入手技（吸入速度・息止め）及び吸入後のうがい励行による嗄声・口腔カンジダ予防を確認。',
+      nextPlan: '次回：残数カウンターと吸入手技・嗄声有無の再確認',
     },
     {
       id: 'nsaid_gi',
@@ -1565,6 +1593,34 @@ select {
         /ロキソプロフェン|ロキソニン|セレコキシブ|セレコックス|ジクロフェナク|ボルタレン|メロキシカム/i,
       ],
       soapHint: '胃部不快感の有無・空腹時服用回避・併用鎮痛薬重複なしを確認。',
+      nextPlan: '次回：胃腸障害・浮腫の有無と頓用使用頻度の確認',
+    },
+  ];
+
+  const KASAN_DEFINITIONS = [
+    {
+      id: 'kasan_highrisk',
+      label: '特定薬剤管理指導加算1（ハイリスク薬）',
+      triggerRiskIds: ['self_injection_hypoglycemia', 'anticoagulant', 'antiplatelet', 'high_risk_immuno'],
+      evidenceText: '【算定根拠：特定薬剤管理指導加算1】ハイリスク薬に該当する副作用・重篤症状の早期発見項目と服用上の注意点を文書/口頭で指導し、理解度を確認。',
+    },
+    {
+      id: 'kasan_inhaler',
+      label: '吸入薬指導加算',
+      triggerRiskIds: ['inhaler_device'],
+      evidenceText: '【算定根拠：吸入薬指導加算】吸入デバイスの操作手順・吸入手技を確認し、吸入後うがいを含め文書等を用いて実技指導を実施。',
+    },
+    {
+      id: 'kasan_pediatric',
+      label: '乳幼児服薬指導加算',
+      triggerRiskIds: ['pediatric'],
+      evidenceText: '【算定根拠：乳幼児服薬指導加算】患児の体重・年齢に応じた適正用量及び服用方法（飲ませ方・保管方法）を保護者へ指導し手帳へ記載。',
+    },
+    {
+      id: 'kasan_zanyaku',
+      label: '残薬調整・重複防止確認',
+      triggerRiskIds: [],
+      evidenceText: '【確認記録：残薬・重複防止】手元残薬の有無および他科受診・OTC併用薬との重複・相互作用がないことを確認。',
     },
   ];
 
@@ -1639,6 +1695,7 @@ select {
             tone: rule.tone,
             fullLabel: rule.label,
             soapHint: rule.soapHint,
+            nextPlan: rule.nextPlan || '',
           });
           if (!seen.has(rule.id)) {
             seen.add(rule.id);
@@ -1647,6 +1704,7 @@ select {
               label: rule.label,
               tone: rule.tone,
               soapHint: rule.soapHint,
+              nextPlan: rule.nextPlan || '',
             });
           }
         }
@@ -1660,10 +1718,19 @@ select {
         label: '小児(体重・力価確認)',
         tone: 'caution',
         soapHint: '体重あたりの適正用量・散剤秤量および飲ませ方の確認。',
+        nextPlan: '次回：飲みやすさ・症状経過と体重変化の確認',
       });
     }
 
     return { badges, drugAlerts };
+  }
+
+  function detectKasanCandidates(rx) {
+    const analysis = analyzePrescription(rx);
+    const riskIds = new Set(analysis.badges.map((b) => b.id));
+    return KASAN_DEFINITIONS.filter(
+      (k) => k.triggerRiskIds.length === 0 || k.triggerRiskIds.some((id) => riskIds.has(id))
+    );
   }
 
   function maskPersonName(name) {
@@ -1742,6 +1809,48 @@ select {
     };
   }
 
+  function applyStablePreset(rx, currentWorkflow, options) {
+    const analysis = analyzePrescription(rx);
+    const riskIds = new Set(analysis.badges.map((b) => b.id));
+    const kasanCandidates = detectKasanCandidates(rx);
+
+    const checkedDrugs = {};
+    (rx.drugs || []).forEach((d) => {
+      checkedDrugs[d.id] = true;
+    });
+
+    const selectedS = ['s_fine', 's_no_left', 's_no_ade'];
+    if (
+      riskIds.has('self_injection_hypoglycemia') ||
+      riskIds.has('anticoagulant') ||
+      riskIds.has('antiplatelet')
+    ) {
+      selectedS.push('s_hypo_none');
+    }
+
+    const selectedOP = ['op_notebook', 'op_no_ddi', 'op_usage'];
+    if (riskIds.has('self_injection_hypoglycemia') || riskIds.has('sglt2_sickday')) {
+      selectedOP.push('op_hypo');
+    }
+    if (riskIds.has('anticoagulant') || riskIds.has('antiplatelet')) {
+      selectedOP.push('op_bleed');
+    }
+
+    // Auto-select applicable clinical add-ons (kasan)
+    const checkedKasan = kasanCandidates.map((k) => k.id);
+
+    const nextWf = {
+      ...(currentWorkflow || {}),
+      checkedDrugs,
+      selectedS,
+      selectedOP,
+      checkedKasan,
+      status: currentWorkflow?.status === '送信済' ? '送信済' : '鑑査済',
+    };
+    nextWf.soapText = buildSoapDraft(rx, nextWf, options);
+    return nextWf;
+  }
+
   function buildSoapDraft(rx, state, options) {
     const opts = options || {};
     const selectedS = (state.selectedS || [])
@@ -1749,6 +1858,9 @@ select {
       .filter(Boolean);
     const selectedOP = (state.selectedOP || [])
       .map((id) => OP_CHIPS.find((c) => c.id === id))
+      .filter(Boolean);
+    const checkedKasan = (state.checkedKasan || [])
+      .map((id) => KASAN_DEFINITIONS.find((k) => k.id === id))
       .filter(Boolean);
 
     const analysis = analyzePrescription(rx);
@@ -1774,12 +1886,22 @@ select {
       aLines.push(`ハイリスク・注意薬検出：${analysis.badges.map((b) => b.label).join('／')}`);
       analysis.badges.forEach((b) => aLines.push(`・${b.soapHint}`));
     } else {
-      aLines.push('処方内容に大きな問題なく、服薬アドヒアランス良好と判断。');
+      aLines.push('処方内容に相互作用・重複・用量逸脱なく、服薬アドヒアランス良好と判断。');
     }
+    checkedKasan.forEach((k) => {
+      aLines.push(k.evidenceText);
+    });
 
     const pLines = selectedOP.length
       ? selectedOP.map((c) => c.pText)
       : ['各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。'];
+
+    const nextPlans = analysis.badges.map((b) => b.nextPlan).filter(Boolean);
+    if (nextPlans.length > 0) {
+      pLines.push(...nextPlans);
+    } else {
+      pLines.push('次回：症状経過・副作用有無・残薬状況の継続確認。');
+    }
 
     return [
       `【S】${sLines.join(' ')}`,
@@ -1791,14 +1913,198 @@ select {
 
   return {
     RISK_RULES,
+    KASAN_DEFINITIONS,
     S_CHIPS,
     OP_CHIPS,
     analyzePrescription,
+    detectKasanCandidates,
+    applyStablePreset,
     buildSoapDraft,
     maskPersonName,
     maskPatientId,
     maskRawLines,
     anonymizePrescription,
+  };
+});
+
+
+/* === js/jahis-export.js === */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.JahisExport = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  let cachedSjisMap = null;
+
+  function getShiftJisMap() {
+    if (cachedSjisMap) return cachedSjisMap;
+    const dec = new TextDecoder('shift_jis');
+    const map = new Map();
+
+    for (let b = 0; b <= 0x7f; b++) {
+      map.set(String.fromCharCode(b), [b]);
+    }
+    for (let b = 0xa1; b <= 0xdf; b++) {
+      const ch = dec.decode(Uint8Array.of(b));
+      if (ch && !map.has(ch)) map.set(ch, [b]);
+    }
+
+    const leads = [];
+    for (let l = 0x81; l <= 0x9f; l++) leads.push(l);
+    for (let l = 0xe0; l <= 0xfc; l++) leads.push(l);
+
+    for (const l of leads) {
+      for (let t = 0x40; t <= 0xfc; t++) {
+        if (t === 0x7f) continue;
+        const ch = dec.decode(Uint8Array.of(l, t));
+        if (ch && ch !== '\ufffd' && !map.has(ch)) {
+          map.set(ch, [l, t]);
+        }
+      }
+    }
+
+    cachedSjisMap = map;
+    return map;
+  }
+
+  function encodeShiftJis(text) {
+    const map = getShiftJisMap();
+    const out = [];
+    for (const ch of String(text || '')) {
+      if (ch === '\n') {
+        if (out[out.length - 1] !== 0x0d) out.push(0x0d);
+        out.push(0x0a);
+        continue;
+      }
+      const bytes = map.get(ch);
+      if (bytes) {
+        for (let i = 0; i < bytes.length; i++) out.push(bytes[i]);
+      } else {
+        out.push(0x3f); // '?'
+      }
+    }
+    return Uint8Array.from(out);
+  }
+
+  function csvCell(val) {
+    const s = String(val === undefined || val === null ? '' : val).replace(/\r?\n/g, ' ');
+    if (s.includes(',') || s.includes('"')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }
+
+  function formatYmd(dateStr) {
+    const digits = String(dateStr || '').replace(/[^\d]/g, '');
+    if (digits.length >= 8) return digits.slice(0, 8);
+    return new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  }
+
+  /**
+   * Build JAHIS 調剤結果連携データ (JAHISCZK01) CSV lines.
+   */
+  function buildJahisCzkCsv(rx, workflow, options) {
+    const wf = workflow || rx.workflow || {};
+    const soap = String(wf.soapText || '').trim();
+    const ymd = formatYmd(rx.rxDate);
+    const drugSummary = (rx.drugs || [])
+      .map((d) => `${d.name} ${d.doseText} ${d.usageText} ${d.daysText}`.trim())
+      .join(' / ');
+
+    const soapSingleLine = soap.replace(/\r?\n/g, ' ');
+    const planLine =
+      soap
+        .split(/\r?\n/)
+        .find((l) => l.startsWith('【P】')) || '次回経過確認';
+
+    const lines = [
+      'JAHISCZK01',
+      [
+        '981',
+        rx.queueNumber || '1',
+        ymd,
+        rx.patient?.id || '',
+        rx.patient?.name || '',
+        rx.clinic?.name || '',
+        wf.status || '送信済',
+      ]
+        .map(csvCell)
+        .join(','),
+      ['4', ymd, drugSummary].map(csvCell).join(','),
+      ['411', '1', soapSingleLine].map(csvCell).join(','),
+      ['501', '1', planLine].map(csvCell).join(','),
+    ];
+
+    if ((wf.checkedKasan || []).length > 0) {
+      lines.push(['511', '1', wf.checkedKasan.join('|')].map(csvCell).join(','));
+    }
+
+    const csvText = lines.join('\r\n') + '\r\n';
+    if (options && options.shiftJis) {
+      return encodeShiftJis(csvText);
+    }
+    return csvText;
+  }
+
+  function buildYakurekiText(rx, workflow) {
+    const wf = workflow || rx.workflow || {};
+    const header = [
+      `========================================`,
+      `受付日: ${rx.rxDate || ''} ${rx.receptionTime || ''}  受付番号: ${rx.queueNumber || '-'}`,
+      `患者ID: ${rx.patient?.id || ''}  氏名: ${rx.patient?.name || ''} 様`,
+      `医療機関: ${rx.clinic?.name || ''} ${rx.clinic?.doctor ? `(${rx.clinic.doctor})` : ''}`,
+      `処方薬:`,
+      ...(rx.drugs || []).map(
+        (d, i) => `  ${i + 1}. ${d.name} ${d.doseText} / ${d.usageText} ${d.daysText}`.trim()
+      ),
+      `状態: ${wf.status || '未監査'}`,
+      `----------------------------------------`,
+      wf.soapText || '',
+      `========================================`,
+    ];
+    return header.join('\r\n') + '\r\n';
+  }
+
+  function buildBatchExportCsv(prescriptions, options) {
+    const header = ['受付日', '時刻', '患者ID', '患者名', '医療機関', '状態', '処方薬', 'SOAP記録'];
+    const rows = [header.map(csvCell).join(',')];
+
+    for (const rx of prescriptions || []) {
+      const wf = rx.workflow || {};
+      const drugs = (rx.drugs || []).map((d) => `${d.name}(${d.doseText})`).join(' / ');
+      rows.push(
+        [
+          rx.rxDate || '',
+          rx.receptionTime || '',
+          rx.patient?.id || '',
+          rx.patient?.name || '',
+          rx.clinic?.name || '',
+          wf.status || '未監査',
+          drugs,
+          wf.soapText || '',
+        ]
+          .map(csvCell)
+          .join(',')
+      );
+    }
+
+    const csvText = rows.join('\r\n') + '\r\n';
+    if (options && options.shiftJis) {
+      return encodeShiftJis(csvText);
+    }
+    // UTF-8 with BOM for Excel/Japanese compatibility
+    return '\uFEFF' + csvText;
+  }
+
+  return {
+    encodeShiftJis,
+    buildJahisCzkCsv,
+    buildYakurekiText,
+    buildBatchExportCsv,
   };
 });
 
@@ -2196,9 +2502,13 @@ select {
     eventSource: null,
     livePollTimer: null,
     dirHandle: null,
+    ssdDirHandle: null,
     dirPollTimer: null,
     dirSeenSignatures: new Map(),
     simSeq: 10,
+    nsipsDir: '',
+    outboxDir: '',
+    ssdDir: '',
     endpointInfo: '接続確認中...',
   };
 
@@ -2226,6 +2536,7 @@ select {
     rawToggleBtn: document.getElementById('rawToggleBtn'),
     detailScroll: document.getElementById('detailScroll'),
     copySoapBtn: document.getElementById('copySoapBtn'),
+    downloadJahisBtn: document.getElementById('downloadJahisBtn'),
     sendSoapBtn: document.getElementById('sendSoapBtn'),
     settingsModal: document.getElementById('settingsModal'),
     closeSettingsBtn: document.getElementById('closeSettingsBtn'),
@@ -2233,8 +2544,15 @@ select {
     connectServerBtn: document.getElementById('connectServerBtn'),
     nsipsDirInput: document.getElementById('nsipsDirInput'),
     updateDirBtn: document.getElementById('updateDirBtn'),
+    outboxDirInput: document.getElementById('outboxDirInput'),
+    updateOutboxBtn: document.getElementById('updateOutboxBtn'),
+    ssdDirInput: document.getElementById('ssdDirInput'),
+    updateSsdBtn: document.getElementById('updateSsdBtn'),
     pickBrowserFolderBtn: document.getElementById('pickBrowserFolderBtn'),
+    pickSsdFolderBtn: document.getElementById('pickSsdFolderBtn'),
     manualFileInput: document.getElementById('manualFileInput'),
+    batchCsvBtn: document.getElementById('batchCsvBtn'),
+    ssdArchiveBtn: document.getElementById('ssdArchiveBtn'),
     toast: document.getElementById('toast'),
   };
 
@@ -2579,6 +2897,20 @@ select {
       `;
     }).join('');
 
+    const kasanCandidates = window.ClinicalRules.detectKasanCandidates(rx);
+    const kasanChipsHtml = kasanCandidates
+      .map((k) => {
+        const selected = (wf.checkedKasan || []).includes(k.id);
+        return `
+          <button
+            type="button"
+            class="tap-chip ${selected ? 'is-selected' : ''}"
+            data-kasan-chip="${escapeHtml(k.id)}"
+          >${selected ? '✓ ' : '+ '}${escapeHtml(k.label)}</button>
+        `;
+      })
+      .join('');
+
     const soapValue = getOrBuildSoapText(rx);
     const rawHtml = state.showRaw
       ? `
@@ -2624,9 +2956,17 @@ select {
         <div class="section-header">
           <h3 class="section-title">
             <span class="step-badge">2</span>
-            <span>投薬・服薬指導 & SOAP完成 (タップで即反映)</span>
+            <span>投薬・服薬指導 & SOAP自動作成 (タップで即反映)</span>
           </h3>
-          <button id="regenSoapBtn" type="button" class="btn-secondary">↻ SOAP自動再生成</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="autoStablePresetBtn" type="button" class="btn-accent-soft">✨ 前回同様・オート完成</button>
+            <button id="regenSoapBtn" type="button" class="btn-secondary">↻ SOAP自動再生成</button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <div class="chip-group-label">▼ 算定加算・算定根拠 (タップで個別指導対応文を【A】に自動追記)</div>
+          <div class="chip-list">${kasanChipsHtml}</div>
         </div>
 
         <div class="chip-group">
@@ -2640,7 +2980,7 @@ select {
         </div>
 
         <div class="soap-editor-wrap">
-          <div class="chip-group-label">▼ 完成SOAPテキスト（編集・iPadコピー・送信可能）</div>
+          <div class="chip-group-label">▼ 完成SOAPテキスト（次回確認計画込み・編集可能）</div>
           <textarea id="soapTextarea" class="soap-textarea" spellcheck="false">${escapeHtml(soapValue)}</textarea>
         </div>
       </section>
@@ -2649,7 +2989,7 @@ select {
     `;
 
     els.sendSoapBtn.textContent =
-      status === '送信済' ? '🚀 再アップ (送信完了済)' : '🚀 薬歴へ送信・完了にする';
+      status === '送信済' ? '🚀 再アップ (共有出力・完了済)' : '🚀 薬歴へ送信・自動出力';
 
     // Bind drug cards
     els.detailScroll.querySelectorAll('.drug-card').forEach((card) => {
@@ -2663,6 +3003,28 @@ select {
     if (checkAllBtn) {
       checkAllBtn.addEventListener('click', () => checkAllDrugs(rawRx));
     }
+
+    const autoStableBtn = document.getElementById('autoStablePresetBtn');
+    if (autoStableBtn) {
+      autoStableBtn.addEventListener('click', () => {
+        state.manualSoapOverrides.delete(rawRx.id);
+        const nextWf = window.ClinicalRules.applyStablePreset(
+          getDisplayRx(rawRx),
+          rawRx.workflow,
+          { privacyMode: state.privacyMode }
+        );
+        persistWorkflow(rawRx, nextWf);
+        renderQueue();
+        renderDetail();
+        showToast('全品目チェック・加算根拠・SOAPを自動完成しました');
+      });
+    }
+
+    els.detailScroll.querySelectorAll('[data-kasan-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'checkedKasan', chipBtn.getAttribute('data-kasan-chip'));
+      });
+    });
 
     els.detailScroll.querySelectorAll('[data-s-chip]').forEach((chipBtn) => {
       chipBtn.addEventListener('click', () => {
@@ -2799,26 +3161,152 @@ select {
     }
   }
 
-  async function markPrescriptionSent() {
-    const rx = getSelectedRx();
-    if (!rx) return;
+  function downloadBlob(data, mimeType, fileName) {
+    const blob = new Blob([data], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function writeToBrowserSsdFolder(rx, wf) {
+    if (!state.ssdDirHandle) return false;
+    try {
+      const safeId = String(rx.id || `rx_${Date.now()}`).replace(/[^\w.-]/g, '_');
+      const ym = String(rx.rxDate || new Date().toISOString().slice(0, 10)).slice(0, 7) || 'archive';
+      const monthDir = await state.ssdDirHandle.getDirectoryHandle(ym, { create: true });
+
+      const csvHandle = await monthDir.getFileHandle(`CZK_${safeId}.csv`, { create: true });
+      const csvWriter = await csvHandle.createWritable();
+      await csvWriter.write(window.JahisExport.buildJahisCzkCsv(rx, wf, { shiftJis: true }));
+      await csvWriter.close();
+
+      const txtHandle = await monthDir.getFileHandle(`SOAP_${safeId}.txt`, { create: true });
+      const txtWriter = await txtHandle.createWritable();
+      await txtWriter.write(window.JahisExport.buildYakurekiText(rx, wf));
+      await txtWriter.close();
+      return true;
+    } catch (err) {
+      console.warn('SSD folder write error:', err);
+      return false;
+    }
+  }
+
+  function downloadCurrentJahisCsv() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) return;
+    const rx = getDisplayRx(rawRx);
     const textarea = document.getElementById('soapTextarea');
-    const soapText = textarea ? textarea.value : getOrBuildSoapText(rx);
-    const checkedDrugs = { ...(rx.workflow?.checkedDrugs || {}) };
-    (rx.drugs || []).forEach((d) => {
+    const wf = {
+      ...(rawRx.workflow || {}),
+      soapText: textarea ? textarea.value : getOrBuildSoapText(rawRx),
+    };
+    const bytes = window.JahisExport.buildJahisCzkCsv(rx, wf, { shiftJis: true });
+    const safeId = String(rx.id || Date.now()).replace(/[^\w.-]/g, '_');
+    downloadBlob(bytes, 'text/csv;charset=shift_jis', `CZK_${safeId}.csv`);
+    showToast('JAHIS連携CSV (Shift-JIS) を保存しました（「ファイル」からSSDへ保存可能）');
+  }
+
+  function downloadBatchCsv() {
+    const sent = state.prescriptions.filter((p) => p.workflow?.status === '送信済');
+    const targets = sent.length > 0 ? sent : state.prescriptions;
+    if (targets.length === 0) {
+      showToast('出力対象の処方データがありません');
+      return;
+    }
+    const list = targets.map((r) => getDisplayRx(r));
+    const csv = window.JahisExport.buildBatchExportCsv(list);
+    const ymd = new Date().toISOString().slice(0, 10);
+    downloadBlob(csv, 'text/csv;charset=utf-8', `yakureki_${ymd}.csv`);
+    showToast(`${list.length}件の薬歴まとめCSVを出力しました`);
+  }
+
+  function downloadSsdArchiveTxt() {
+    const sent = state.prescriptions.filter((p) => p.workflow?.status === '送信済');
+    const targets = sent.length > 0 ? sent : state.prescriptions;
+    if (targets.length === 0) {
+      showToast('保存対象の薬歴がありません');
+      return;
+    }
+    const blocks = targets.map((r) => {
+      const disp = getDisplayRx(r);
+      return window.JahisExport.buildYakurekiText(disp, disp.workflow || r.workflow || {});
+    });
+    const ymd = new Date().toISOString().slice(0, 10);
+    downloadBlob(blocks.join('\r\n'), 'text/plain;charset=utf-8', `yakureki_SSD_${ymd}.txt`);
+    showToast(`SSD保存用アーカイブ (${targets.length}件) を出力しました`);
+  }
+
+  async function markPrescriptionSent() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) return;
+    const textarea = document.getElementById('soapTextarea');
+    const soapText = textarea ? textarea.value : getOrBuildSoapText(rawRx);
+    const checkedDrugs = { ...(rawRx.workflow?.checkedDrugs || {}) };
+    (rawRx.drugs || []).forEach((d) => {
       checkedDrugs[d.id] = true;
     });
     const nextWf = {
-      ...(rx.workflow || {}),
+      ...(rawRx.workflow || {}),
       checkedDrugs,
       soapText,
       status: '送信済',
     };
-    await persistWorkflow(rx, nextWf);
+    await persistWorkflow(rawRx, nextWf);
+
+    const disp = getDisplayRx(rawRx);
+    let exportedToServer = false;
+    let savedToSsd = false;
+
+    if (state.mode === 'live') {
+      try {
+        const jahisCsv = window.JahisExport.buildJahisCzkCsv(disp, nextWf, { shiftJis: false });
+        const yakurekiText = window.JahisExport.buildYakurekiText(disp, nextWf);
+        const safeId = String(disp.id || Date.now()).replace(/[^\w.-]/g, '_');
+        const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const indexLine = `${disp.queueNumber || '1'},1,${ymd},CZK_${safeId}.csv\r\n`;
+
+        const res = await fetch(`${getApiBase()}/api/export-yakureki`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: disp.id,
+            prescription: disp,
+            workflow: nextWf,
+            jahisCsv,
+            indexLine,
+            yakurekiText,
+          }),
+        });
+        if (res.ok) {
+          const resJson = await res.json();
+          exportedToServer = Boolean(resJson.ok);
+          savedToSsd = Boolean(resJson.ssdDir);
+        }
+      } catch (_) {}
+    }
+
+    if (state.ssdDirHandle) {
+      const ok = await writeToBrowserSsdFolder(disp, nextWf);
+      if (ok) savedToSsd = true;
+    }
+
     renderQueue();
     renderDetail();
-    const disp = getDisplayRx(rx);
-    showToast(`${disp.patient?.name || ''} 様の薬歴を送信済にしました`);
+
+    if (exportedToServer && savedToSsd) {
+      showToast(`${disp.patient?.name || ''} 様：共有フォルダ＆SSDへ自動出力しました`);
+    } else if (exportedToServer) {
+      showToast(`${disp.patient?.name || ''} 様：JAHIS薬歴ファイルを共有フォルダへ出力しました`);
+    } else if (savedToSsd) {
+      showToast(`${disp.patient?.name || ''} 様：SSDフォルダへ自動保存しました`);
+    } else {
+      showToast(`${disp.patient?.name || ''} 様の薬歴を完了にしました`);
+    }
   }
 
   // Live SSE / Polling Connection
@@ -3305,11 +3793,17 @@ select {
 
     els.simulateBtn.addEventListener('click', simulateNewNsips);
     els.copySoapBtn.addEventListener('click', copySoapToClipboard);
+    els.downloadJahisBtn.addEventListener('click', downloadCurrentJahisCsv);
     els.sendSoapBtn.addEventListener('click', markPrescriptionSent);
+    els.batchCsvBtn.addEventListener('click', downloadBatchCsv);
+    els.ssdArchiveBtn.addEventListener('click', downloadSsdArchiveTxt);
 
     // Modal
     const openModal = () => {
       els.serverUrlInput.value = state.serverBase;
+      els.nsipsDirInput.value = state.nsipsDir || '';
+      els.outboxDirInput.value = state.outboxDir || '';
+      els.ssdDirInput.value = state.ssdDir || '';
       els.settingsModal.classList.add('is-open');
     };
     els.settingsBtn.addEventListener('click', openModal);
@@ -3347,6 +3841,7 @@ select {
           showToast(data.error || 'フォルダ変更に失敗しました');
           return;
         }
+        state.nsipsDir = data.nsipsDir;
         updateConnectionUi('live', 'LIVE', `${window.location.host} | 監視中: ${data.nsipsDir}`);
         els.settingsModal.classList.remove('is-open');
         showToast(`監視フォルダを変更しました (${data.count}件)`);
@@ -3355,7 +3850,69 @@ select {
       }
     });
 
+    els.updateOutboxBtn.addEventListener('click', async () => {
+      const dir = els.outboxDirInput.value.trim();
+      if (!dir) return;
+      try {
+        const res = await fetch(`${getApiBase()}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ outboxDir: dir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || '出力先変更に失敗しました');
+          return;
+        }
+        state.outboxDir = data.outboxDir;
+        els.settingsModal.classList.remove('is-open');
+        showToast(`薬歴出力フォルダを変更しました: ${data.outboxDir}`);
+      } catch (_) {
+        showToast('先にLANサーバーへ接続してください');
+      }
+    });
+
+    els.updateSsdBtn.addEventListener('click', async () => {
+      const dir = els.ssdDirInput.value.trim();
+      try {
+        const res = await fetch(`${getApiBase()}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ssdDir: dir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'SSD先変更に失敗しました');
+          return;
+        }
+        state.ssdDir = data.ssdDir || '';
+        els.settingsModal.classList.remove('is-open');
+        showToast(
+          state.ssdDir ? `外付けSSD保存先を設定しました: ${state.ssdDir}` : '外付けSSD保存を解除しました'
+        );
+      } catch (_) {
+        showToast('先にLANサーバーへ接続してください');
+      }
+    });
+
     els.pickBrowserFolderBtn.addEventListener('click', startBrowserFolderWatch);
+
+    els.pickSsdFolderBtn.addEventListener('click', async () => {
+      if (!window.showDirectoryPicker) {
+        showToast('iPad Safari等は下の「📊 完了分まとめCSV保存」「💾 SSD保存用アーカイブ」をご利用ください');
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        state.ssdDirHandle = handle;
+        els.settingsModal.classList.remove('is-open');
+        showToast(`SSD/フォルダ「${handle.name}」を自動保存先に設定しました`);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast('保存フォルダを設定できませんでした');
+        }
+      }
+    });
 
     els.manualFileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files.length > 0) {
