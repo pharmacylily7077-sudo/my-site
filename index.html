@@ -63,6 +63,8 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
+          <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
           <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
           <button id="simulateBtn" type="button" class="btn-accent-soft">＋ 新着NSIPSテスト受信</button>
           <button id="soundToggleBtn" type="button" class="btn-secondary" title="新着通知音切替">🔔 通知音 ON</button>
@@ -87,6 +89,13 @@
       <div class="modal-header">
         <h2 id="settingsModalTitle" class="modal-title">NSIPS リアルタイム連携設定</h2>
         <button id="closeSettingsBtn" type="button" class="icon-btn">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <h3>🔒 個人情報保護・匿名化モード</h3>
+        <p>
+          GitHub Pages 等の公開URL上では自動的に <strong>匿名化ON</strong> になります（氏名・カナ・ID・生年月日・処方医・生NSIPSデータを自動マスクし、<code>localStorage</code> への端末保存も停止します）。外部サーバーへのデータ送信も行われません。
+        </p>
       </div>
 
       <div class="modal-section">

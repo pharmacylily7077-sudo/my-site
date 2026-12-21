@@ -168,7 +168,84 @@
     return { badges, drugAlerts };
   }
 
-  function buildSoapDraft(rx, state) {
+  function maskPersonName(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return '匿名患者';
+    const clean = raw.replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const parts = clean.split(/[\s　]+/).filter(Boolean);
+    if (parts.length === 0) return '匿名';
+    return parts
+      .map((part) => {
+        if (part.length <= 1) return '○';
+        return part[0] + '○'.repeat(Math.min(part.length - 1, 3));
+      })
+      .join(' ');
+  }
+
+  function maskPatientId(id) {
+    const s = String(id || '').trim();
+    if (!s) return '****';
+    if (s.length <= 4) return '*'.repeat(s.length);
+    return '*'.repeat(s.length - 4) + s.slice(-4);
+  }
+
+  function maskRawLines(rawLines) {
+    return (rawLines || []).map((line) => {
+      const cols = line.split(',');
+      const tag = (cols[0] || '').trim().toUpperCase();
+      if (tag === '1' || tag === 'PT') {
+        if (cols[1]) cols[1] = maskPatientId(cols[1]);
+        if (cols[2]) cols[2] = maskPersonName(cols[2]);
+        if (cols[3]) cols[3] = maskPersonName(cols[3]);
+        if (cols[5]) cols[5] = '********';
+        return cols.join(',');
+      }
+      if (tag === '2' || tag === 'HD') {
+        if (cols[6]) cols[6] = '*** Dr';
+        return cols.join(',');
+      }
+      if (tag === '11') {
+        if (cols[1]) cols[1] = maskPatientId(cols[1]);
+        if (cols[2]) cols[2] = maskPersonName(cols[2]);
+        if (cols[3]) cols[3] = maskPersonName(cols[3]);
+        return cols.join(',');
+      }
+      if (tag === '13') {
+        if (cols[1]) cols[1] = '********';
+        return cols.join(',');
+      }
+      if (tag === '5') {
+        if (cols[3]) cols[3] = '*** Dr';
+        return cols.join(',');
+      }
+      return line;
+    });
+  }
+
+  function anonymizePrescription(rx) {
+    if (!rx) return rx;
+    const rawAgeCat = String(rx.patient?.ageCategory || '成人');
+    const broadAge = rawAgeCat.replace(/\s*\(\d+歳\)/, '') || '成人';
+    return {
+      ...rx,
+      patient: {
+        ...(rx.patient || {}),
+        id: maskPatientId(rx.patient?.id),
+        name: maskPersonName(rx.patient?.name),
+        kana: maskPersonName(rx.patient?.kana),
+        birthDate: rx.patient?.birthDate ? '****-**-**' : '',
+        ageCategory: `${broadAge} (匿名化)`,
+      },
+      clinic: {
+        ...(rx.clinic || {}),
+        doctor: rx.clinic?.doctor ? '担当Dr (匿名化)' : '',
+      },
+      rawLines: maskRawLines(rx.rawLines),
+    };
+  }
+
+  function buildSoapDraft(rx, state, options) {
+    const opts = options || {};
     const selectedS = (state.selectedS || [])
       .map((id) => S_CHIPS.find((c) => c.id === id))
       .filter(Boolean);
@@ -184,8 +261,11 @@
       ? selectedS.map((c) => c.text)
       : ['体調確認中（様子・訴えチップをタップして追記）'];
 
+    const doctorLabel =
+      !opts.privacyMode && rx.clinic?.doctor ? `（${rx.clinic.doctor}）` : '';
+
     const oLines = [
-      `処方元：${rx.clinic?.name || '医療機関'}${rx.clinic?.doctor ? `（${rx.clinic.doctor}）` : ''}`,
+      `処方元：${rx.clinic?.name || '医療機関'}${doctorLabel}`,
       `処方内容：${(rx.drugs || []).map((d) => `${d.name} ${d.doseText}`).join('、')}`,
       `処方監査：${checkedCount}/${totalCount}品目確認${checkedCount === totalCount && totalCount > 0 ? '済' : '中'}`,
       ...selectedOP.map((c) => c.oText),
@@ -217,5 +297,9 @@
     OP_CHIPS,
     analyzePrescription,
     buildSoapDraft,
+    maskPersonName,
+    maskPatientId,
+    maskRawLines,
+    anonymizePrescription,
   };
 });

@@ -68,4 +68,19 @@ assert(soap.includes('【A】'), 'SOAP must contain A section');
 assert(soap.includes('【P】'), 'SOAP must contain P section');
 assert(soap.includes('1/4品目確認中'), 'SOAP O section should reflect checked count');
 
+// 5. Test PII anonymization
+const masked = ClinicalRules.anonymizePrescription(rx1);
+assert.strictEqual(masked.patient.name, '山○ 花○');
+assert.strictEqual(masked.patient.id, '****1234');
+assert.strictEqual(masked.patient.birthDate, '****-**-**');
+assert(masked.rawLines.every((l) => !l.includes('山田 花子')), 'Raw lines must not contain unmasked patient name');
+assert(masked.rawLines.every((l) => !l.includes('19840312')), 'Raw lines must not contain unmasked DOB');
+
+const privateSoap = ClinicalRules.buildSoapDraft(
+  rx1,
+  { checkedDrugs: {}, selectedS: [], selectedOP: [] },
+  { privacyMode: true }
+);
+assert(!privateSoap.includes('鈴木 一郎'), 'Privacy SOAP must omit doctor name');
+
 console.log('✓ test-parser.js passed all assertions');

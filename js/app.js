@@ -4,8 +4,27 @@
   const STORAGE_KEY_STATE = 'lily_ipad_connect_wf_v1';
   const STORAGE_KEY_SERVER = 'lily_ipad_connect_server_url';
 
+  function isPublicOrigin() {
+    const proto = window.location.protocol;
+    const host = window.location.hostname || '';
+    if (proto === 'file:') return false;
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      /^192\.168\.\d+\.\d+$/.test(host) ||
+      /^10\.\d+\.\d+\.\d+$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host) ||
+      host.endsWith('.local')
+    ) {
+      return false;
+    }
+    return true;
+  }
+
   const state = {
     mode: 'checking', // 'live' | 'browser-watch' | 'demo'
+    privacyMode: isPublicOrigin(),
     serverBase: localStorage.getItem(STORAGE_KEY_SERVER) || '',
     prescriptions: [],
     selectedId: null,
@@ -41,6 +60,8 @@
     queueList: document.getElementById('queueList'),
     mobileBackBtn: document.getElementById('mobileBackBtn'),
     endpointText: document.getElementById('endpointText'),
+    privacyToggleBtn: document.getElementById('privacyToggleBtn'),
+    clearSessionBtn: document.getElementById('clearSessionBtn'),
     quickImportBtn: document.getElementById('quickImportBtn'),
     simulateBtn: document.getElementById('simulateBtn'),
     soundToggleBtn: document.getElementById('soundToggleBtn'),
@@ -100,7 +121,17 @@
     } catch (_) {}
   }
 
+  function clearLocalWorkflowStorage() {
+    try {
+      localStorage.removeItem(STORAGE_KEY_STATE);
+    } catch (_) {}
+  }
+
   function loadLocalWorkflowMap() {
+    if (state.privacyMode || isPublicOrigin()) {
+      clearLocalWorkflowStorage();
+      return {};
+    }
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY_STATE) || '{}');
     } catch (_) {
@@ -109,11 +140,30 @@
   }
 
   function saveLocalWorkflow(id, wf) {
+    if (state.privacyMode || isPublicOrigin()) {
+      return;
+    }
     const map = loadLocalWorkflowMap();
     map[id] = wf;
     try {
       localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(map));
     } catch (_) {}
+  }
+
+  function getDisplayRx(rx) {
+    if (!rx) return rx;
+    return state.privacyMode ? window.ClinicalRules.anonymizePrescription(rx) : rx;
+  }
+
+  function updatePrivacyUi() {
+    if (!els.privacyToggleBtn) return;
+    if (state.privacyMode) {
+      els.privacyToggleBtn.textContent = '🔒 匿名化ON';
+      els.privacyToggleBtn.classList.add('is-privacy-on');
+    } else {
+      els.privacyToggleBtn.textContent = '🔓 実名表示';
+      els.privacyToggleBtn.classList.remove('is-privacy-on');
+    }
   }
 
   function getApiBase() {
@@ -152,7 +202,8 @@
       if (isLiveArrival) {
         state.newlyAddedIds.add(rx.id);
         playArrivalChime();
-        showToast(`新着NSIPS受信: ${rx.patient.name} 様`);
+        const disp = getDisplayRx(rx);
+        showToast(`新着NSIPS受信: ${disp.patient.name} 様`);
       }
     }
     state.prescriptions = sortPrescriptions(state.prescriptions);
@@ -173,8 +224,9 @@
       }
 
       if (q) {
-        const drugStr = (rx.drugs || []).map((d) => d.name).join(' ').toLowerCase();
-        const hay = `${rx.patient?.name || ''} ${rx.patient?.kana || ''} ${rx.patient?.id || ''} ${rx.clinic?.name || ''} ${drugStr}`.toLowerCase();
+        const dRx = getDisplayRx(rx);
+        const drugStr = (dRx.drugs || []).map((d) => d.name).join(' ').toLowerCase();
+        const hay = `${dRx.patient?.name || ''} ${dRx.patient?.kana || ''} ${dRx.patient?.id || ''} ${dRx.clinic?.name || ''} ${drugStr}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -200,7 +252,8 @@
     }
 
     els.queueList.innerHTML = list
-      .map((rx) => {
+      .map((rawRx) => {
+        const rx = getDisplayRx(rawRx);
         const isSelected = rx.id === state.selectedId;
         const isNew = state.newlyAddedIds.has(rx.id);
         const status = rx.workflow?.status || '未監査';
@@ -267,16 +320,19 @@
     if (wf.soapText && wf.soapText.trim().length > 0) {
       return wf.soapText;
     }
-    return window.ClinicalRules.buildSoapDraft(rx, wf);
+    return window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), wf, {
+      privacyMode: state.privacyMode,
+    });
   }
 
   function renderDetail() {
-    const rx = getSelectedRx();
-    if (!rx) {
+    const rawRx = getSelectedRx();
+    if (!rawRx) {
       els.detailScroll.innerHTML = '<div class="empty-state">処方データを選択してください</div>';
       els.sendSoapBtn.textContent = '🚀 薬歴へ送信・完了にする';
       return;
     }
+    const rx = getDisplayRx(rawRx);
 
     const wf = rx.workflow || {
       checkedDrugs: {},
@@ -441,33 +497,35 @@
     els.detailScroll.querySelectorAll('.drug-card').forEach((card) => {
       card.addEventListener('click', () => {
         const drugId = card.getAttribute('data-drug-id');
-        toggleDrugCheck(rx, drugId);
+        toggleDrugCheck(rawRx, drugId);
       });
     });
 
     const checkAllBtn = document.getElementById('checkAllDrugsBtn');
     if (checkAllBtn) {
-      checkAllBtn.addEventListener('click', () => checkAllDrugs(rx));
+      checkAllBtn.addEventListener('click', () => checkAllDrugs(rawRx));
     }
 
     els.detailScroll.querySelectorAll('[data-s-chip]').forEach((chipBtn) => {
       chipBtn.addEventListener('click', () => {
-        toggleChip(rx, 'selectedS', chipBtn.getAttribute('data-s-chip'));
+        toggleChip(rawRx, 'selectedS', chipBtn.getAttribute('data-s-chip'));
       });
     });
 
     els.detailScroll.querySelectorAll('[data-op-chip]').forEach((chipBtn) => {
       chipBtn.addEventListener('click', () => {
-        toggleChip(rx, 'selectedOP', chipBtn.getAttribute('data-op-chip'));
+        toggleChip(rawRx, 'selectedOP', chipBtn.getAttribute('data-op-chip'));
       });
     });
 
     const regenBtn = document.getElementById('regenSoapBtn');
     if (regenBtn) {
       regenBtn.addEventListener('click', () => {
-        state.manualSoapOverrides.delete(rx.id);
-        const draft = window.ClinicalRules.buildSoapDraft(rx, rx.workflow);
-        persistWorkflow(rx, { ...rx.workflow, soapText: draft });
+        state.manualSoapOverrides.delete(rawRx.id);
+        const draft = window.ClinicalRules.buildSoapDraft(getDisplayRx(rawRx), rawRx.workflow, {
+          privacyMode: state.privacyMode,
+        });
+        persistWorkflow(rawRx, { ...rawRx.workflow, soapText: draft });
         renderDetail();
         showToast('SOAPを再生成しました');
       });
@@ -476,11 +534,11 @@
     const textarea = document.getElementById('soapTextarea');
     if (textarea) {
       textarea.addEventListener('input', () => {
-        state.manualSoapOverrides.add(rx.id);
-        rx.workflow.soapText = textarea.value;
+        state.manualSoapOverrides.add(rawRx.id);
+        rawRx.workflow.soapText = textarea.value;
       });
       textarea.addEventListener('blur', () => {
-        persistWorkflow(rx, { ...rx.workflow, soapText: textarea.value });
+        persistWorkflow(rawRx, { ...rawRx.workflow, soapText: textarea.value });
       });
     }
   }
@@ -515,7 +573,9 @@
     const status = computeAuditStatus(rx, checkedDrugs, wf.status);
     const nextWf = { ...wf, checkedDrugs, status };
     if (!state.manualSoapOverrides.has(rx.id)) {
-      nextWf.soapText = window.ClinicalRules.buildSoapDraft(rx, nextWf);
+      nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
+        privacyMode: state.privacyMode,
+      });
     }
     persistWorkflow(rx, nextWf);
     renderQueue();
@@ -531,7 +591,9 @@
     const status = computeAuditStatus(rx, checkedDrugs, wf.status);
     const nextWf = { ...wf, checkedDrugs, status };
     if (!state.manualSoapOverrides.has(rx.id)) {
-      nextWf.soapText = window.ClinicalRules.buildSoapDraft(rx, nextWf);
+      nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
+        privacyMode: state.privacyMode,
+      });
     }
     persistWorkflow(rx, nextWf);
     renderQueue();
@@ -550,7 +612,9 @@
     }
     const nextWf = { ...wf, [field]: list };
     if (!state.manualSoapOverrides.has(rx.id)) {
-      nextWf.soapText = window.ClinicalRules.buildSoapDraft(rx, nextWf);
+      nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
+        privacyMode: state.privacyMode,
+      });
     }
     persistWorkflow(rx, nextWf);
     renderDetail();
@@ -595,7 +659,8 @@
     await persistWorkflow(rx, nextWf);
     renderQueue();
     renderDetail();
-    showToast(`${rx.patient?.name || ''} 様の薬歴を送信済にしました`);
+    const disp = getDisplayRx(rx);
+    showToast(`${disp.patient?.name || ''} 様の薬歴を送信済にしました`);
   }
 
   // Live SSE / Polling Connection
@@ -876,12 +941,17 @@
       });
       if (!parsed) continue;
 
-      const analysis = window.ClinicalRules.analyzePrescription(parsed);
+      const safeParsed =
+        state.privacyMode && isPublicOrigin()
+          ? window.ClinicalRules.anonymizePrescription(parsed)
+          : parsed;
+
+      const analysis = window.ClinicalRules.analyzePrescription(safeParsed);
       const enriched = {
-        ...parsed,
+        ...safeParsed,
         badges: analysis.badges,
         drugAlerts: analysis.drugAlerts,
-        workflow: savedMap[parsed.id] || {
+        workflow: savedMap[safeParsed.id] || {
           checkedDrugs: {},
           selectedS: [],
           selectedOP: [],
@@ -898,7 +968,11 @@
       renderQueue();
       renderDetail();
       els.settingsModal.classList.remove('is-open');
-      showToast(`${imported}件のNSIPSデータを取り込みました`);
+      showToast(
+        state.privacyMode
+          ? `${imported}件を匿名化して取り込みました（端末保存オフ）`
+          : `${imported}件のNSIPSデータを取り込みました`
+      );
     } else {
       showToast('有効なNSIPS/JAHISデータが見つかりませんでした');
     }
@@ -956,7 +1030,8 @@
   }
 
   function loadDemoMode() {
-    updateConnectionUi('demo', 'デモ稼働', 'オフライン / デモモード (歯車からLAN接続可能)');
+    const labelSuffix = state.privacyMode ? '匿名化ON・端末保存オフ' : '歯車からLAN接続可能';
+    updateConnectionUi('demo', 'デモ稼働', `オフライン / デモモード (${labelSuffix})`);
     const savedMap = loadLocalWorkflowMap();
     const list = window.DemoNsipsData.getInitialList().map((rx) => ({
       ...rx,
@@ -1019,6 +1094,51 @@
     els.soundToggleBtn.addEventListener('click', () => {
       state.soundEnabled = !state.soundEnabled;
       els.soundToggleBtn.textContent = state.soundEnabled ? '🔔 通知音 ON' : '🔕 通知音 OFF';
+    });
+
+    els.privacyToggleBtn.addEventListener('click', () => {
+      if (state.privacyMode && isPublicOrigin()) {
+        const ok = window.confirm(
+          '公開サイト上です。実名表示に切り替えますか？（端末への保存は引き続きオフになります）'
+        );
+        if (!ok) return;
+      }
+      state.privacyMode = !state.privacyMode;
+      if (state.privacyMode) {
+        clearLocalWorkflowStorage();
+      }
+      for (const rx of state.prescriptions) {
+        if (!state.manualSoapOverrides.has(rx.id) && rx.workflow) {
+          rx.workflow.soapText = window.ClinicalRules.buildSoapDraft(
+            getDisplayRx(rx),
+            rx.workflow,
+            { privacyMode: state.privacyMode }
+          );
+        }
+      }
+      updatePrivacyUi();
+      renderQueue();
+      renderDetail();
+      showToast(
+        state.privacyMode
+          ? '匿名化モードON（氏名・IDをマスクし端末保存を停止しました）'
+          : '実名表示に切り替えました'
+      );
+    });
+
+    els.clearSessionBtn.addEventListener('click', () => {
+      clearLocalWorkflowStorage();
+      state.manualSoapOverrides.clear();
+      state.newlyAddedIds.clear();
+      if (state.mode === 'demo') {
+        loadDemoMode();
+      } else {
+        state.prescriptions = [];
+        state.selectedId = null;
+        renderQueue();
+        renderDetail();
+      }
+      showToast('表示データと端末保存履歴をすべて消去しました');
     });
 
     els.quickImportBtn.addEventListener('click', () => {
@@ -1096,9 +1216,17 @@
         ingestManualFiles(e.dataTransfer.files);
       }
     });
+
+    if (isPublicOrigin()) {
+      window.addEventListener('pagehide', clearLocalWorkflowStorage);
+    }
   }
 
   async function init() {
+    if (state.privacyMode || isPublicOrigin()) {
+      clearLocalWorkflowStorage();
+    }
+    updatePrivacyUi();
     bindEvents();
     const connected = await tryConnectLiveServer();
     if (!connected) {

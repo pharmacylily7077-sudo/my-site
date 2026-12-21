@@ -421,6 +421,12 @@ select {
   border-color: var(--border-strong);
 }
 
+.btn-secondary.is-privacy-on {
+  background: var(--emerald-dim);
+  border-color: var(--emerald-border);
+  color: #6ee7b7;
+}
+
 .btn-accent-soft {
   height: 36px;
   padding: 0 12px;
