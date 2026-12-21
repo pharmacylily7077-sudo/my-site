@@ -4591,6 +4591,7 @@ button,
     soundEnabled: true,
     newlyAddedIds: new Set(),
     manualSoapOverrides: new Set(),
+    localDirtyUntil: new Map(),
     eventSource: null,
     livePollTimer: null,
     dirHandle: null,
@@ -5086,15 +5087,59 @@ button,
     if (toastMsg) showToast(toastMsg);
   }
 
+  function isEditingDetailInput() {
+    const ae = document.activeElement;
+    if (!ae || !els.detailScroll || !els.detailScroll.contains(ae)) return false;
+    const tag = (ae.tagName || '').toUpperCase();
+    return tag === 'TEXTAREA' || tag === 'INPUT' || ae.isContentEditable;
+  }
+
+  function isLocallyDirty(id) {
+    return Boolean(id && (state.localDirtyUntil.get(id) || 0) > Date.now());
+  }
+
+  function sortObjKeys(obj) {
+    if (!obj || typeof obj !== 'object') return {};
+    const out = {};
+    Object.keys(obj)
+      .sort()
+      .forEach((k) => {
+        out[k] = obj[k];
+      });
+    return out;
+  }
+
+  function canonicalWorkflowKey(wf) {
+    const w = wf || {};
+    return JSON.stringify({
+      status: w.status || '未監査',
+      soapText: String(w.soapText || ''),
+      checkedDrugs: sortObjKeys(w.checkedDrugs),
+      selectedS: Array.isArray(w.selectedS) ? w.selectedS : [],
+      selectedOP: Array.isArray(w.selectedOP) ? w.selectedOP : [],
+      checkedKasan: Array.isArray(w.checkedKasan) ? w.checkedKasan : [],
+      vitals: sortObjKeys(w.vitals),
+      pastedToPharmy: Boolean(w.pastedToPharmy),
+      hwLen: Array.isArray(w.handwritingStrokes) ? w.handwritingStrokes.length : 0,
+    });
+  }
+
   function focusSoapSectionInput(sectionKey) {
     const key = ['S', 'O', 'A', 'P'].includes(sectionKey) ? sectionKey : 'S';
     if (state.soapView === 'split') {
       const el = document.getElementById(`soapSection${key}`);
       if (el) {
+        const trimmed = el.value.trim();
+        if (
+          (key === 'S' && trimmed === '体調確認中（様子・訴えチップをタップして追記）') ||
+          (key === 'P' &&
+            trimmed === '各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。')
+        ) {
+          el.value = '';
+        }
         el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
         try {
-          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          el.setSelectionRange(el.value.length, el.value.length);
         } catch (_) {}
         return true;
       }
@@ -5102,9 +5147,6 @@ button,
     const quick = document.getElementById('quickNoteInput');
     if (quick) {
       quick.focus();
-      try {
-        quick.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      } catch (_) {}
       return true;
     }
     const full = document.getElementById('soapTextarea');
@@ -5117,6 +5159,9 @@ button,
 
   function schedulePersistWorkflow(rawRx, nextWf, delayMs) {
     rawRx.workflow = nextWf;
+    if (rawRx && rawRx.id) {
+      state.localDirtyUntil.set(rawRx.id, Date.now() + 4000);
+    }
     if (persistDebounceTimer) clearTimeout(persistDebounceTimer);
     persistDebounceTimer = setTimeout(() => {
       persistWorkflow(rawRx, nextWf);
@@ -5662,6 +5707,7 @@ button,
     // Bind voice bar controls
     const voiceBtn = document.getElementById('voiceDictateBtn');
     if (voiceBtn && voiceController) {
+      voiceBtn.addEventListener('mousedown', (e) => e.preventDefault());
       voiceBtn.addEventListener('click', () => {
         voiceController.toggle(state.voiceTarget);
       });
@@ -5677,6 +5723,7 @@ button,
       });
     });
     els.detailScroll.querySelectorAll('[data-inline-mic]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-inline-mic');
         state.voiceTarget = key;
@@ -5879,6 +5926,9 @@ button,
 
   async function persistWorkflow(rx, nextWorkflow) {
     rx.workflow = nextWorkflow;
+    if (rx && rx.id) {
+      state.localDirtyUntil.set(rx.id, Date.now() + 4000);
+    }
     saveLocalWorkflow(rx.id, nextWorkflow);
 
     if (state.mode === 'live') {
@@ -6248,7 +6298,7 @@ button,
 
     const prevIds = new Set(state.prescriptions.map((p) => p.id));
     const prevSelectedId = state.selectedId;
-    let changed = dirChanged || incoming.length !== state.prescriptions.length;
+    let changed = dirChanged;
     let selectedChanged = false;
 
     if (effectiveNotify) {
@@ -6259,14 +6309,32 @@ button,
           if (state.selectedId !== prevSelectedId) selectedChanged = true;
         } else {
           const existing = state.prescriptions.find((p) => p.id === rx.id);
-          if (
-            existing &&
-            (JSON.stringify(existing.drugs) !== JSON.stringify(rx.drugs) ||
-              JSON.stringify(existing.workflow) !== JSON.stringify(rx.workflow))
-          ) {
-            upsertPrescription(rx, false);
-            changed = true;
-            if (rx.id === state.selectedId) selectedChanged = true;
+          if (existing) {
+            const drugsChanged = JSON.stringify(existing.drugs) !== JSON.stringify(rx.drugs);
+            const wfChanged =
+              canonicalWorkflowKey(existing.workflow) !== canonicalWorkflowKey(rx.workflow);
+            if (drugsChanged || wfChanged) {
+              if (
+                rx.id === state.selectedId &&
+                (isEditingDetailInput() || isLocallyDirty(rx.id))
+              ) {
+                if (
+                  Boolean(rx.workflow?.pastedToPharmy) !==
+                  Boolean(existing.workflow?.pastedToPharmy)
+                ) {
+                  existing.workflow = {
+                    ...(existing.workflow || {}),
+                    pastedToPharmy: Boolean(rx.workflow?.pastedToPharmy),
+                    pastedAt: rx.workflow?.pastedAt || '',
+                  };
+                  changed = true;
+                }
+              } else {
+                upsertPrescription(rx, false);
+                changed = true;
+                if (rx.id === state.selectedId) selectedChanged = true;
+              }
+            }
           }
         }
       }
@@ -6286,7 +6354,7 @@ button,
     if (changed) {
       renderQueue();
     }
-    if (selectedChanged) {
+    if (selectedChanged && !isEditingDetailInput()) {
       renderDetail();
     }
   }
@@ -6355,9 +6423,12 @@ button,
     es.addEventListener('rx_added', (ev) => {
       const data = JSON.parse(ev.data);
       if (data.prescription) {
+        const prevSelectedId = state.selectedId;
         upsertPrescription(data.prescription, true);
         renderQueue();
-        renderDetail();
+        if (state.selectedId !== prevSelectedId && !isEditingDetailInput()) {
+          renderDetail();
+        }
       }
     });
 
@@ -6366,7 +6437,9 @@ button,
       if (data.prescription) {
         upsertPrescription(data.prescription, false);
         renderQueue();
-        if (state.selectedId === data.prescription.id) renderDetail();
+        if (state.selectedId === data.prescription.id && !isEditingDetailInput()) {
+          renderDetail();
+        }
       }
     });
 
@@ -6374,9 +6447,23 @@ button,
       const data = JSON.parse(ev.data);
       const target = state.prescriptions.find((p) => p.id === data.id);
       if (target && data.workflow) {
+        if (
+          state.selectedId === data.id &&
+          (isEditingDetailInput() || isLocallyDirty(data.id))
+        ) {
+          target.workflow = {
+            ...(target.workflow || {}),
+            pastedToPharmy: Boolean(data.workflow.pastedToPharmy),
+            pastedAt: data.workflow.pastedAt || '',
+          };
+          renderQueue();
+          return;
+        }
         target.workflow = data.workflow;
         renderQueue();
-        if (state.selectedId === data.id) renderDetail();
+        if (state.selectedId === data.id && !isEditingDetailInput()) {
+          renderDetail();
+        }
       }
     });
 
@@ -6467,7 +6554,9 @@ button,
 
     if (changed) {
       renderQueue();
-      renderDetail();
+      if (!isEditingDetailInput()) {
+        renderDetail();
+      }
     }
   }
 
