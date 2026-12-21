@@ -2,77 +2,155 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Site</title>
-  <!-- Google Analytics (gtag.js) will be placed here -->
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #2563eb;
-      --border: #e2e8f0;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f172a;
-        --card: #1e293b;
-        --text: #f8fafc;
-        --muted: #94a3b8;
-        --accent: #60a5fa;
-        --border: #334155;
-      }
-    }
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    main {
-      width: 100%;
-      max-width: 640px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 32px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-    }
-    h1 {
-      margin: 0 0 12px;
-      font-size: 1.75rem;
-    }
-    p {
-      margin: 0 0 16px;
-      line-height: 1.7;
-      color: var(--muted);
-    }
-    .status {
-      display: inline-block;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      background: rgba(37, 99, 235, 0.12);
-      color: var(--accent);
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="薬局レセコンのNSIPSデータをリアルタイム同期し、iPadで処方監査・ハイリスク薬アラート・SOAP薬歴作成をワンタップで行えるLily iPad コネクト。">
+  <title>Lily iPad コネクト｜NSIPS リアルタイム処方監査・SOAP支援</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E💊%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <main>
-    <span class="status">GitHub Pages 公開中</span>
-    <h1>ようこそ！</h1>
-    <p>GitHub リポジトリの作成と GitHub Pages での公開が完了しました。</p>
-    <p>次に Google アナリティクスの測定 ID（<code>G-XXXXXXXXXX</code>）を設定すると、アクセス解析が開始されます。</p>
-  </main>
+  <div id="appShell" class="app-shell">
+    <!-- Left Sidebar: Patient Queue -->
+    <aside class="sidebar" aria-label="処方受付キュー">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <h1 class="brand-title">
+            <span class="brand-icon" aria-hidden="true">💊</span>
+            <span>Lily iPad コネクト</span>
+          </h1>
+          <button id="connectionBadge" type="button" class="live-pill is-demo" title="NSIPS連携設定を開く">
+            <span class="live-dot"></span>
+            <span id="connectionLabel">接続確認中</span>
+          </button>
+        </div>
+
+        <div class="controls-row">
+          <input id="dateFilter" type="date" class="date-input" aria-label="受付日フィルタ">
+          <button id="allDatesBtn" type="button" class="icon-btn" title="全日付を表示">全日付</button>
+          <button id="refreshBtn" type="button" class="icon-btn" title="手動再読込">↻</button>
+          <button id="settingsBtn" type="button" class="icon-btn" title="NSIPSフォルダ・サーバー設定">⚙</button>
+        </div>
+
+        <input
+          id="searchInput"
+          type="search"
+          class="search-input"
+          placeholder="患者名・カナ・薬品名で検索..."
+          aria-label="患者名・カナ・薬品名で検索"
+        >
+
+        <div class="filter-tabs" role="tablist" aria-label="状態フィルタ">
+          <button type="button" class="filter-tab is-active" data-filter="all">すべて (<span id="countAll">0</span>)</button>
+          <button type="button" class="filter-tab" data-filter="pending">未完了 (<span id="countPending">0</span>)</button>
+          <button type="button" class="filter-tab" data-filter="sent">送信済 (<span id="countSent">0</span>)</button>
+        </div>
+      </div>
+
+      <div id="queueList" class="queue-list"></div>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <main class="main-pane">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileBackBtn" type="button" class="icon-btn mobile-back-btn">← 一覧</button>
+          <div id="endpointBadge" class="endpoint-badge">
+            <span>📡</span>
+            <span id="endpointText">ローカルLAN / デモ待機中</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
+          <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
+          <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
+          <button id="simulateBtn" type="button" class="btn-accent-soft">＋ 新着NSIPSテスト受信</button>
+          <button id="soundToggleBtn" type="button" class="btn-secondary" title="新着通知音切替">🔔 通知音 ON</button>
+          <button id="rawToggleBtn" type="button" class="btn-secondary">生NSIPSデータ</button>
+        </div>
+      </header>
+
+      <div id="detailScroll" class="detail-scroll">
+        <div class="empty-state">処方データを選択してください</div>
+      </div>
+
+      <footer class="bottom-bar">
+        <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
+        <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
+        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- NSIPS Settings / Import Modal -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" class="modal-title">NSIPS リアルタイム連携設定</h2>
+        <button id="closeSettingsBtn" type="button" class="icon-btn">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <h3>🔒 個人情報保護・匿名化モード</h3>
+        <p>
+          GitHub Pages 等の公開URL上では自動的に <strong>匿名化ON</strong> になります（氏名・カナ・ID・生年月日・処方医・生NSIPSデータを自動マスクし、<code>localStorage</code> への端末保存も停止します）。外部サーバーへのデータ送信も行われません。
+        </p>
+      </div>
+
+      <div class="modal-section">
+        <h3>1. 薬局内 LAN サーバー接続（iPad Safari 推奨）</h3>
+        <p>
+          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要）または <code>node server.js</code> を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
+        </p>
+        <div class="inline-form">
+          <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:3000 または 空欄(同一ホスト)">
+          <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\NSIPS)">
+          <button id="updateDirBtn" type="button" class="btn-secondary">監視先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\NSIPS\OUTBOX)">
+          <button id="updateOutboxBtn" type="button" class="btn-secondary">出力先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="ssdDirInput" type="text" placeholder="外付けSSD保存先 (例: E:\YakurekiSSD)">
+          <button id="updateSsdBtn" type="button" class="btn-secondary">SSD先変更</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>2. ブラウザ直結 NSIPS監視 / SSD直接バックアップ</h3>
+        <p>
+          Chrome / Edge 等では PC や外付け SSD のフォルダを直接選んで、読み込み監視や自動保存ができます（外部送信なし）。
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="pickBrowserFolderBtn" type="button" class="btn-primary-sm">📂 監視フォルダを選択</button>
+          <button id="pickSsdFolderBtn" type="button" class="btn-secondary">💾 SSDバックアップ先を選択</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>3. iPad単体でのファイル読込＆SSD・ファイル保存</h3>
+        <p>iPad の「ファイル」アプリ経由で外付けSSD上の NSIPS を読み込み、完成した薬歴CSV/記録をそのままSSDへ保存できます。</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="manualFileInput" type="file" accept=".txt,.csv,.dat,.nsips" multiple>
+          <button id="batchCsvBtn" type="button" class="btn-secondary">📊 完了分まとめCSV保存</button>
+          <button id="ssdArchiveBtn" type="button" class="btn-secondary">💾 SSD保存用アーカイブ(.txt)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/nsips-parser.js"></script>
+  <script src="js/clinical-rules.js"></script>
+  <script src="js/jahis-export.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

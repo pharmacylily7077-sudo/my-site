@@ -1,0 +1,3957 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="薬局レセコンのNSIPSデータをリアルタイム同期し、iPadで処方監査・ハイリスク薬アラート・SOAP薬歴作成をワンタップで行えるLily iPad コネクト。">
+  <title>Lily iPad コネクト｜NSIPS リアルタイム処方監査・SOAP支援</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E💊%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg-canvas: #09101d;
+  --bg-panel: #0f182a;
+  --bg-elevated: #162238;
+  --bg-elevated-hover: #1b2b46;
+  --bg-input: #0b1322;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --emerald: #10b981;
+  --emerald-dim: rgba(16, 185, 129, 0.14);
+  --emerald-border: rgba(16, 185, 129, 0.45);
+  --cyan: #38bdf8;
+  --cyan-dim: rgba(56, 189, 248, 0.14);
+  --danger: #f43f5e;
+  --danger-dim: rgba(244, 63, 94, 0.16);
+  --danger-border: rgba(244, 63, 94, 0.4);
+  --warning: #f59e0b;
+  --warning-dim: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(245, 158, 11, 0.38);
+  --caution: #fb923c;
+  --caution-dim: rgba(251, 146, 60, 0.15);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-subtle);
+  min-height: 0;
+}
+
+.sidebar-header {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--emerald-dim);
+  border: 1px solid var(--emerald-border);
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--emerald-dim);
+  color: #34d399;
+  border: 1px solid var(--emerald-border);
+  cursor: pointer;
+}
+
+.live-pill.is-demo {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.live-pill.is-offline {
+  background: var(--warning-dim);
+  color: #fbbf24;
+  border-color: var(--warning-border);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.controls-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.date-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.icon-btn {
+  height: 38px;
+  min-width: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: var(--bg-elevated-hover);
+  border-color: var(--border-strong);
+}
+
+.search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.86rem;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.filter-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.filter-tab {
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-tab.is-active {
+  background: var(--cyan-dim);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.queue-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.queue-card {
+  width: 100%;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.queue-card:hover {
+  background: var(--bg-elevated-hover);
+  border-color: var(--border-strong);
+}
+
+.queue-card.is-selected {
+  background: #172a45;
+  border-color: var(--cyan);
+}
+
+.queue-card.is-new {
+  animation: slideInCard 0.35s ease;
+}
+
+@keyframes slideInCard {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.queue-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.queue-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.queue-meta {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pill-status-pending {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+.pill-status-checking {
+  background: var(--cyan-dim);
+  color: #7dd3fc;
+}
+
+.pill-status-sent {
+  background: var(--emerald-dim);
+  color: #34d399;
+}
+
+.pill-danger {
+  background: var(--danger-dim);
+  color: #fda4af;
+  border: 1px solid var(--danger-border);
+}
+
+.pill-warning {
+  background: var(--warning-dim);
+  color: #fcd34d;
+  border: 1px solid var(--warning-border);
+}
+
+.pill-caution {
+  background: var(--caution-dim);
+  color: #fdba74;
+}
+
+.queue-drugs-preview {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Main Detail Workspace */
+.main-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-canvas);
+}
+
+.topbar {
+  padding: 10px 20px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mobile-back-btn {
+  display: none;
+}
+
+.endpoint-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-elevated-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary.is-privacy-on {
+  background: var(--emerald-dim);
+  border-color: var(--emerald-border);
+  color: #6ee7b7;
+}
+
+.btn-accent-soft {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-dim);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Patient Header */
+.patient-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.patient-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.patient-name-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.patient-name {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.patient-kana {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.patient-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.clinic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbd5e1;
+}
+
+.status-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  align-self: flex-start;
+}
+
+.status-banner.is-sent {
+  background: var(--emerald-dim);
+  color: #34d399;
+  border: 1px solid var(--emerald-border);
+}
+
+.status-banner.is-checking {
+  background: var(--cyan-dim);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.status-banner.is-pending {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Section Card */
+.section-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.step-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--cyan-dim);
+  color: #7dd3fc;
+  display: grid;
+  place-items: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+/* Drug Grid */
+.drug-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.drug-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  min-height: 76px;
+}
+
+.drug-card:hover {
+  background: var(--bg-elevated-hover);
+}
+
+.drug-card.is-checked {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: var(--emerald-border);
+}
+
+.drug-check {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin-top: 2px;
+  border-radius: 7px;
+  border: 2px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: transparent;
+  background: var(--bg-input);
+}
+
+.drug-card.is-checked .drug-check {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #042f2e;
+}
+
+.drug-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drug-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.drug-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dose-badge {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.usage-text {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* SOAP & Chips */
+.chip-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip-group-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tap-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.tap-chip:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated-hover);
+}
+
+.tap-chip.is-selected {
+  background: var(--emerald-dim);
+  border-color: var(--emerald-border);
+  color: #6ee7b7;
+}
+
+.soap-editor-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.soap-textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.soap-textarea:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
+/* Raw NSIPS Drawer */
+.raw-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: #93c5fd;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* Bottom Bar */
+.bottom-bar {
+  padding: 12px 24px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-copy {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-copy:hover {
+  background: var(--bg-elevated-hover);
+}
+
+.btn-send {
+  flex: 1;
+  max-width: 340px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: var(--radius-md);
+  background: #059669;
+  border: 1px solid #10b981;
+  color: #ffffff;
+  font-size: 0.96rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.btn-send:hover {
+  background: #10b981;
+}
+
+.btn-send:active {
+  transform: scale(0.99);
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-backdrop.is-open {
+  display: flex;
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.modal-section {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-section h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.modal-section p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-form input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+}
+
+.btn-primary-sm {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background: #059669;
+  border: 1px solid #10b981;
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 76px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid var(--emerald-border);
+  color: #6ee7b7;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 60;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.empty-state {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* Responsive for portrait iPad / mobile */
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell.mobile-detail .sidebar {
+    display: none;
+  }
+
+  .app-shell:not(.mobile-detail) .main-pane {
+    display: none;
+  }
+
+  .mobile-back-btn {
+    display: inline-flex;
+  }
+
+  .drug-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-scroll {
+    padding: 16px;
+  }
+
+  .bottom-bar {
+    padding: 12px 16px;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Left Sidebar: Patient Queue -->
+    <aside class="sidebar" aria-label="処方受付キュー">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <h1 class="brand-title">
+            <span class="brand-icon" aria-hidden="true">💊</span>
+            <span>Lily iPad コネクト</span>
+          </h1>
+          <button id="connectionBadge" type="button" class="live-pill is-demo" title="NSIPS連携設定を開く">
+            <span class="live-dot"></span>
+            <span id="connectionLabel">接続確認中</span>
+          </button>
+        </div>
+
+        <div class="controls-row">
+          <input id="dateFilter" type="date" class="date-input" aria-label="受付日フィルタ">
+          <button id="allDatesBtn" type="button" class="icon-btn" title="全日付を表示">全日付</button>
+          <button id="refreshBtn" type="button" class="icon-btn" title="手動再読込">↻</button>
+          <button id="settingsBtn" type="button" class="icon-btn" title="NSIPSフォルダ・サーバー設定">⚙</button>
+        </div>
+
+        <input
+          id="searchInput"
+          type="search"
+          class="search-input"
+          placeholder="患者名・カナ・薬品名で検索..."
+          aria-label="患者名・カナ・薬品名で検索"
+        >
+
+        <div class="filter-tabs" role="tablist" aria-label="状態フィルタ">
+          <button type="button" class="filter-tab is-active" data-filter="all">すべて (<span id="countAll">0</span>)</button>
+          <button type="button" class="filter-tab" data-filter="pending">未完了 (<span id="countPending">0</span>)</button>
+          <button type="button" class="filter-tab" data-filter="sent">送信済 (<span id="countSent">0</span>)</button>
+        </div>
+      </div>
+
+      <div id="queueList" class="queue-list"></div>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <main class="main-pane">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileBackBtn" type="button" class="icon-btn mobile-back-btn">← 一覧</button>
+          <div id="endpointBadge" class="endpoint-badge">
+            <span>📡</span>
+            <span id="endpointText">ローカルLAN / デモ待機中</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
+          <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
+          <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
+          <button id="simulateBtn" type="button" class="btn-accent-soft">＋ 新着NSIPSテスト受信</button>
+          <button id="soundToggleBtn" type="button" class="btn-secondary" title="新着通知音切替">🔔 通知音 ON</button>
+          <button id="rawToggleBtn" type="button" class="btn-secondary">生NSIPSデータ</button>
+        </div>
+      </header>
+
+      <div id="detailScroll" class="detail-scroll">
+        <div class="empty-state">処方データを選択してください</div>
+      </div>
+
+      <footer class="bottom-bar">
+        <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
+        <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
+        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- NSIPS Settings / Import Modal -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" class="modal-title">NSIPS リアルタイム連携設定</h2>
+        <button id="closeSettingsBtn" type="button" class="icon-btn">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <h3>🔒 個人情報保護・匿名化モード</h3>
+        <p>
+          GitHub Pages 等の公開URL上では自動的に <strong>匿名化ON</strong> になります（氏名・カナ・ID・生年月日・処方医・生NSIPSデータを自動マスクし、<code>localStorage</code> への端末保存も停止します）。外部サーバーへのデータ送信も行われません。
+        </p>
+      </div>
+
+      <div class="modal-section">
+        <h3>1. 薬局内 LAN サーバー接続（iPad Safari 推奨）</h3>
+        <p>
+          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要）または <code>node server.js</code> を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
+        </p>
+        <div class="inline-form">
+          <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:3000 または 空欄(同一ホスト)">
+          <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\NSIPS)">
+          <button id="updateDirBtn" type="button" class="btn-secondary">監視先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\NSIPS\OUTBOX)">
+          <button id="updateOutboxBtn" type="button" class="btn-secondary">出力先変更</button>
+        </div>
+        <div class="inline-form" style="margin-top:4px;">
+          <input id="ssdDirInput" type="text" placeholder="外付けSSD保存先 (例: E:\YakurekiSSD)">
+          <button id="updateSsdBtn" type="button" class="btn-secondary">SSD先変更</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>2. ブラウザ直結 NSIPS監視 / SSD直接バックアップ</h3>
+        <p>
+          Chrome / Edge 等では PC や外付け SSD のフォルダを直接選んで、読み込み監視や自動保存ができます（外部送信なし）。
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="pickBrowserFolderBtn" type="button" class="btn-primary-sm">📂 監視フォルダを選択</button>
+          <button id="pickSsdFolderBtn" type="button" class="btn-secondary">💾 SSDバックアップ先を選択</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>3. iPad単体でのファイル読込＆SSD・ファイル保存</h3>
+        <p>iPad の「ファイル」アプリ経由で外付けSSD上の NSIPS を読み込み、完成した薬歴CSV/記録をそのままSSDへ保存できます。</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input id="manualFileInput" type="file" accept=".txt,.csv,.dat,.nsips" multiple>
+          <button id="batchCsvBtn" type="button" class="btn-secondary">📊 完了分まとめCSV保存</button>
+          <button id="ssdArchiveBtn" type="button" class="btn-secondary">💾 SSD保存用アーカイブ(.txt)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+/* === js/nsips-parser.js === */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.NsipsParser = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /**
+   * Decode raw bytes (Uint8Array / Buffer) from Shift-JIS (CP932) or UTF-8.
+   */
+  function decodeBytes(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (u8.length >= 3 && u8[0] === 0xef && u8[1] === 0xbb && u8[2] === 0xbf) {
+      return new TextDecoder('utf-8').decode(u8.slice(3));
+    }
+
+    // Try strict UTF-8 first; if invalid sequences appear, decode as Shift-JIS
+    try {
+      const utf8Text = new TextDecoder('utf-8', { fatal: true }).decode(u8);
+      // Even if valid ASCII/UTF-8, check if it looks fine
+      return utf8Text;
+    } catch (_) {
+      return new TextDecoder('shift_jis').decode(u8);
+    }
+  }
+
+  /**
+   * Parse a CSV line supporting quoted fields and escaped quotes.
+   */
+  function parseCsvLine(line) {
+    const fields = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (i + 1 < line.length && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          current += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        fields.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    fields.push(current.trim());
+    return fields;
+  }
+
+  function normalizeDate(raw) {
+    if (!raw) return '';
+    const digits = String(raw).replace(/[^\d]/g, '');
+    if (digits.length === 8) {
+      return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+    }
+    if (digits.length === 7) {
+      // Wareki fallback e.g. 5081221 -> Reiwa
+      return raw;
+    }
+    return raw;
+  }
+
+  function normalizeTime(raw) {
+    if (!raw) return '';
+    const digits = String(raw).replace(/[^\d]/g, '');
+    if (digits.length >= 4) {
+      return `${digits.slice(0, 2)}:${digits.slice(2, 4)}`;
+    }
+    return raw;
+  }
+
+  function parseSex(raw) {
+    const v = String(raw || '').trim();
+    if (v === '1' || v === 'M' || v === '男') return '男性';
+    if (v === '2' || v === 'F' || v === '女') return '女性';
+    return v || '';
+  }
+
+  function calcAgeCategory(birthDateStr) {
+    if (!birthDateStr || birthDateStr.length < 8) return '成人';
+    const norm = normalizeDate(birthDateStr);
+    const d = new Date(norm);
+    if (Number.isNaN(d.getTime())) return '成人';
+    const now = new Date();
+    let age = now.getFullYear() - d.getFullYear();
+    const m = now.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+    if (age < 15) return `小児 (${age}歳)`;
+    if (age >= 75) return `後期高齢 (${age}歳)`;
+    if (age >= 65) return `高齢 (${age}歳)`;
+    return `成人 (${age}歳)`;
+  }
+
+  /**
+   * Parse NSIPS INDEX file metadata if available.
+   * Typical NSIPS INDEX filename: YYYYMMDDHHMMSS_EVENT_NO.txt or similar,
+   * content: CSV with prescription ID, event code, timestamp, data filename.
+   */
+  function parseIndexFile(text, fileName) {
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const entries = [];
+    for (const line of lines) {
+      const cols = parseCsvLine(line);
+      entries.push({
+        raw: cols,
+        eventId: cols[0] || fileName || '',
+        eventType: cols[1] || '',
+        timestamp: cols[2] || '',
+        dataFile: cols[3] || cols[0] || '',
+      });
+    }
+    return entries;
+  }
+
+  /**
+   * Parse NSIPS / JAHIS prescription data file into normalized prescription object.
+   * Supports:
+   *  - Standard NSIPS CSV records:
+   *    - Header: "NSIPS..." or "0,..."
+   *    - "1": Patient record (1, patientId, name, kana, sex, birthDate, ...)
+   *    - "2": Prescription/Clinic record (2, rxNumber, rxDate, rxTime, clinicName, clinicCode, doctorName, dept, ...)
+   *    - "3": RP / Usage record (3, rpNo, dosageClass, usageName, daysOrTimes, unit, ...)
+   *    - "4": Drug item record (4, rpNo, seq, yjCode/hotCode, drugName, amount, unit, genericFlag, note, ...)
+   *    - "5": Note / Comment record (5, noteType, text)
+   *  - JAHIS Prescription TC / Electronic Rx records:
+   *    - "JAHIS..." header
+   *    - "11" Patient Name, "12" Sex, "13" Birthdate, "14" Patient ID / Kana
+   *    - "1" Clinic, "5" Doctor, "51" Prescription Date
+   *    - "101" RP Usage, "201" Drug Item
+   *    - "81" Note
+   */
+  function parsePrescriptionText(text, meta) {
+    const fileMeta = meta || {};
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\r$/, ''))
+      .filter((l) => l.trim().length > 0);
+
+    if (lines.length === 0) {
+      return null;
+    }
+
+    const rows = lines.map(parseCsvLine);
+    const firstTag = (rows[0][0] || '').toUpperCase();
+    const isJahis =
+      firstTag.startsWith('JAHIS') ||
+      rows.some((r) => r[0] === '11' || r[0] === '101' || r[0] === '201');
+
+    if (isJahis) {
+      return parseJahisRows(rows, lines, fileMeta);
+    }
+    return parseNsipsRows(rows, lines, fileMeta);
+  }
+
+  function parseNsipsRows(rows, rawLines, fileMeta) {
+    const rx = {
+      id: fileMeta.id || fileMeta.fileName || `rx_${Date.now()}`,
+      sourceFile: fileMeta.fileName || 'manual-import.csv',
+      receivedAt: fileMeta.receivedAt || new Date().toISOString(),
+      format: 'NSIPS',
+      eventType: '新規/更新',
+      queueNumber: fileMeta.queueNumber || '',
+      receptionTime: '',
+      rxDate: '',
+      patient: {
+        id: '',
+        name: '',
+        kana: '',
+        sex: '',
+        birthDate: '',
+        ageCategory: '成人',
+      },
+      clinic: {
+        name: '',
+        code: '',
+        doctor: '',
+        department: '',
+      },
+      rps: [],
+      drugs: [],
+      notes: [],
+      rawLines,
+    };
+
+    const rpMap = new Map();
+
+    for (const cols of rows) {
+      const recType = (cols[0] || '').trim().toUpperCase();
+
+      if (recType === '0' || recType.startsWith('NSIPS')) {
+        rx.format = cols[0] || 'NSIPS';
+        if (cols[1]) rx.eventType = mapEventCode(cols[1]);
+        if (cols[2]) rx.rxDate = normalizeDate(cols[2]);
+        if (cols[3]) rx.receptionTime = normalizeTime(cols[3]);
+      } else if (recType === '1' || recType === 'PT') {
+        // 1, patientId, name, kana, sex, birthDate, zip/phone...
+        rx.patient.id = cols[1] || rx.patient.id;
+        rx.patient.name = cols[2] || rx.patient.name;
+        rx.patient.kana = cols[3] || rx.patient.kana;
+        rx.patient.sex = parseSex(cols[4]);
+        rx.patient.birthDate = normalizeDate(cols[5]);
+        rx.patient.ageCategory = calcAgeCategory(rx.patient.birthDate);
+      } else if (recType === '2' || recType === 'HD') {
+        // 2, rxNo, rxDate, rxTime, clinicName, clinicCode, doctorName, dept
+        rx.queueNumber = cols[1] || rx.queueNumber;
+        rx.rxDate = normalizeDate(cols[2]) || rx.rxDate;
+        rx.receptionTime = normalizeTime(cols[3]) || rx.receptionTime;
+        rx.clinic.name = cols[4] || rx.clinic.name;
+        rx.clinic.code = cols[5] || rx.clinic.code;
+        rx.clinic.doctor = cols[6] || rx.clinic.doctor;
+        rx.clinic.department = cols[7] || rx.clinic.department;
+      } else if (recType === '3' || recType === 'RP') {
+        // 3, rpNo, dosageClass, usageText, daysOrTimes, unitText
+        const rpNo = cols[1] || String(rx.rps.length + 1);
+        const rp = {
+          rpNo,
+          dosageClass: cols[2] || '内服',
+          usage: cols[3] || '',
+          days: cols[4] || '',
+          daysUnit: cols[5] || (cols[2] === '頓服' ? '回分' : '日分'),
+        };
+        rpMap.set(rpNo, rp);
+        rx.rps.push(rp);
+      } else if (recType === '4' || recType === 'DR') {
+        // 4, rpNo, seq, drugCode, drugName, dose, unit, genericNote, comment
+        const rpNo = cols[1] || '1';
+        const rp = rpMap.get(rpNo) || {};
+        const drugName = cols[4] || cols[3] || '不明薬品';
+        const dose = cols[5] || '';
+        const unit = cols[6] || '';
+        const usage = rp.usage || cols[7] || '';
+        const days = rp.days ? `${rp.days}${rp.daysUnit || '日分'}` : cols[8] || '';
+
+        rx.drugs.push({
+          id: `${rx.id}_d_${rx.drugs.length + 1}`,
+          rpNo,
+          seq: cols[2] || String(rx.drugs.length + 1),
+          code: cols[3] || '',
+          name: drugName,
+          doseText: `${dose}${unit}`.trim(),
+          dose,
+          unit,
+          dosageClass: rp.dosageClass || '内服',
+          usageText: usage,
+          daysText: days,
+          note: cols[8] || cols[7] || '',
+        });
+      } else if (recType === '5' || recType === 'NT' || recType === 'CM') {
+        const noteText = cols.slice(1).filter(Boolean).join(' ');
+        if (noteText) rx.notes.push(noteText);
+      }
+    }
+
+    return finalizePrescription(rx);
+  }
+
+  function parseJahisRows(rows, rawLines, fileMeta) {
+    const rx = {
+      id: fileMeta.id || fileMeta.fileName || `jahis_${Date.now()}`,
+      sourceFile: fileMeta.fileName || 'jahis-import.csv',
+      receivedAt: fileMeta.receivedAt || new Date().toISOString(),
+      format: 'JAHIS',
+      eventType: '新規',
+      queueNumber: fileMeta.queueNumber || '',
+      receptionTime: '',
+      rxDate: '',
+      patient: {
+        id: '',
+        name: '',
+        kana: '',
+        sex: '',
+        birthDate: '',
+        ageCategory: '成人',
+      },
+      clinic: {
+        name: '',
+        code: '',
+        doctor: '',
+        department: '',
+      },
+      rps: [],
+      drugs: [],
+      notes: [],
+      rawLines,
+    };
+
+    const rpMap = new Map();
+
+    for (const cols of rows) {
+      const recType = (cols[0] || '').trim();
+      if (recType.toUpperCase().startsWith('JAHIS')) {
+        rx.format = cols[0];
+      } else if (recType === '1') {
+        rx.clinic.code = cols[2] || '';
+        rx.clinic.name = cols[3] || rx.clinic.name;
+      } else if (recType === '5') {
+        rx.clinic.department = cols[2] || '';
+        rx.clinic.doctor = cols[3] || rx.clinic.doctor;
+      } else if (recType === '11') {
+        rx.patient.id = cols[1] || '';
+        rx.patient.name = cols[2] || '';
+        rx.patient.kana = cols[3] || '';
+      } else if (recType === '12') {
+        rx.patient.sex = parseSex(cols[1]);
+      } else if (recType === '13') {
+        rx.patient.birthDate = normalizeDate(cols[1]);
+        rx.patient.ageCategory = calcAgeCategory(rx.patient.birthDate);
+      } else if (recType === '51') {
+        rx.rxDate = normalizeDate(cols[1]);
+        rx.receptionTime = normalizeTime(cols[2]) || rx.receptionTime;
+      } else if (recType === '101') {
+        const rpNo = cols[1] || String(rx.rps.length + 1);
+        const dosageClass = cols[2] === '2' ? '頓服' : cols[2] === '3' ? '外用' : '内服';
+        const rp = {
+          rpNo,
+          dosageClass,
+          usage: cols[4] || cols[3] || '',
+          days: cols[5] || '',
+          daysUnit: dosageClass === '頓服' ? '回分' : dosageClass === '外用' ? '個/本' : '日分',
+        };
+        rpMap.set(rpNo, rp);
+        rx.rps.push(rp);
+      } else if (recType === '201') {
+        const rpNo = cols[1] || '1';
+        const rp = rpMap.get(rpNo) || {};
+        const drugName = cols[5] || cols[4] || '不明薬品';
+        const dose = cols[6] || '';
+        const unit = cols[7] || '';
+        rx.drugs.push({
+          id: `${rx.id}_d_${rx.drugs.length + 1}`,
+          rpNo,
+          seq: cols[2] || String(rx.drugs.length + 1),
+          code: cols[4] || '',
+          name: drugName,
+          doseText: `${dose}${unit}`.trim(),
+          dose,
+          unit,
+          dosageClass: rp.dosageClass || '内服',
+          usageText: rp.usage || '',
+          daysText: rp.days ? `${rp.days}${rp.daysUnit || '日分'}` : '',
+          note: cols[8] || '',
+        });
+      } else if (recType === '81' || recType === '181') {
+        const t = cols.slice(1).filter(Boolean).join(' ');
+        if (t) rx.notes.push(t);
+      }
+    }
+
+    return finalizePrescription(rx);
+  }
+
+  function mapEventCode(code) {
+    const c = String(code || '').trim();
+    if (c === '1' || c === 'NEW') return '新規受付';
+    if (c === '2' || c === 'UPD') return '修正/再送';
+    if (c === '3' || c === 'DEL') return '取消';
+    return c || '新規';
+  }
+
+  function finalizePrescription(rx) {
+    if (!rx.patient.name && rx.drugs.length === 0) {
+      return null;
+    }
+    if (!rx.rxDate) {
+      rx.rxDate = new Date().toISOString().slice(0, 10);
+    }
+    if (!rx.receptionTime) {
+      const d = new Date(rx.receivedAt);
+      rx.receptionTime = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    if (!rx.patient.name) rx.patient.name = '氏名未設定';
+    if (!rx.clinic.name) rx.clinic.name = '処方元医療機関';
+
+    return rx;
+  }
+
+  return {
+    decodeBytes,
+    parseCsvLine,
+    parseIndexFile,
+    parsePrescriptionText,
+    normalizeDate,
+    normalizeTime,
+  };
+});
+
+
+/* === js/clinical-rules.js === */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.ClinicalRules = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const RISK_RULES = [
+    {
+      id: 'self_injection_hypoglycemia',
+      label: '自己注射/低血糖注意',
+      tone: 'danger',
+      shortTag: '自己注射/低血糖',
+      patterns: [
+        /インスリン|ノボラピッド|ヒューマログ|ランタス|トレシーバ|グラルギン|リブレ|ミチグリニド|グリメピリド|アマリール|グリクラジド|リベルサス|オゼンピック|マンジャロ|トルリシティ|ビクトーザ/i,
+      ],
+      soapHint: '低血糖症状（冷汗・振戦・ふらつき）の有無、ブドウ糖携行、注射部位ローテーション及び針廃棄を確認。',
+      nextPlan: '次回：低血糖エピソードの有無・HbA1c推移・注射手技の継続確認',
+    },
+    {
+      id: 'anticoagulant',
+      label: '抗凝固薬(出血注意)',
+      tone: 'danger',
+      shortTag: '抗凝固薬',
+      patterns: [
+        /エリキュース|アピキサバン|イグザレルト|リバーロキサバン|リクシアナ|エドキサバン|プラザキサ|ダビガトラン|ワーファリン|ワルファリン/i,
+      ],
+      soapHint: '出血兆候（歯肉出血・鼻出血・皮下出血・黒色便）の有無、飲み忘れ時の対応及び歯科・検査予定を確認。',
+      nextPlan: '次回：出血兆候・内出血の有無及び併用市販薬（鎮痛薬等）の確認',
+    },
+    {
+      id: 'antiplatelet',
+      label: '抗血栓薬(出血注意)',
+      tone: 'warning',
+      shortTag: '抗血栓薬',
+      patterns: [
+        /バイアスピリン|クロピドグレル|プラビックス|エフィエント|プラスグレル|ブリリンタ|プレタール|シロスタゾール|パナルジン|オパルモン|リマプロスト/i,
+      ],
+      soapHint: '出血傾向や内出血、消化器症状、歯科・内視鏡処置予定の有無を確認。',
+      nextPlan: '次回：皮下出血・胃部不快感の有無を確認',
+    },
+    {
+      id: 'high_risk_immuno',
+      label: 'ハイリスク(免疫抑制/Bio)',
+      tone: 'warning',
+      shortTag: 'ハイリスク',
+      patterns: [
+        /メトトレキサート|リウマトレックス|タクロリムス|プログラフ|ネオーラル|シクロスポリン|ヒュミラ|エンブレル|アクテムラ|レミケード|オルミエント|リンヴォック|ゼルヤンツ|プレドニゾロン|プレドニン/i,
+      ],
+      soapHint: '感染症兆候（発熱・咳嗽・倦怠感）、服用曜日・休薬日（MTX等）、定期検査値を確認。',
+      nextPlan: '次回：発熱・感染症状の有無、休薬日遵守及び定期血液検査の結果確認',
+    },
+    {
+      id: 'sglt2_sickday',
+      label: 'シックデイ/脱水注意',
+      tone: 'caution',
+      shortTag: 'シックデイ注意',
+      patterns: [
+        /ジャディアンス|フォシーガ|スーグラ|カナグル|デベルザ|ルセフィ|エンパグリフロジン|ダパグリフロジン/i,
+      ],
+      soapHint: '十分な水分摂取とシックデイ時（発熱・下痢・食欲不振）の休薬判断を説明。',
+      nextPlan: '次回：脱水症状・尿路感染症兆候の有無を確認',
+    },
+    {
+      id: 'inhaler_device',
+      label: '吸入薬(手技/うがい確認)',
+      tone: 'caution',
+      shortTag: '吸入デバイス',
+      patterns: [
+        /シムビコート|ブデホル|テリルジー|レルベア|スピリーバ|アドエア|フルティフォーム|パルミコート|アニュイティ|エナジア|ビレーズトリ/i,
+      ],
+      soapHint: '吸入手技（吸入速度・息止め）及び吸入後のうがい励行による嗄声・口腔カンジダ予防を確認。',
+      nextPlan: '次回：残数カウンターと吸入手技・嗄声有無の再確認',
+    },
+    {
+      id: 'nsaid_gi',
+      label: 'NSAIDs(胃腸・腎注意)',
+      tone: 'caution',
+      shortTag: 'NSAIDs注意',
+      patterns: [
+        /ロキソプロフェン|ロキソニン|セレコキシブ|セレコックス|ジクロフェナク|ボルタレン|メロキシカム/i,
+      ],
+      soapHint: '胃部不快感の有無・空腹時服用回避・併用鎮痛薬重複なしを確認。',
+      nextPlan: '次回：胃腸障害・浮腫の有無と頓用使用頻度の確認',
+    },
+  ];
+
+  const KASAN_DEFINITIONS = [
+    {
+      id: 'kasan_highrisk',
+      label: '特定薬剤管理指導加算1（ハイリスク薬）',
+      triggerRiskIds: ['self_injection_hypoglycemia', 'anticoagulant', 'antiplatelet', 'high_risk_immuno'],
+      evidenceText: '【算定根拠：特定薬剤管理指導加算1】ハイリスク薬に該当する副作用・重篤症状の早期発見項目と服用上の注意点を文書/口頭で指導し、理解度を確認。',
+    },
+    {
+      id: 'kasan_inhaler',
+      label: '吸入薬指導加算',
+      triggerRiskIds: ['inhaler_device'],
+      evidenceText: '【算定根拠：吸入薬指導加算】吸入デバイスの操作手順・吸入手技を確認し、吸入後うがいを含め文書等を用いて実技指導を実施。',
+    },
+    {
+      id: 'kasan_pediatric',
+      label: '乳幼児服薬指導加算',
+      triggerRiskIds: ['pediatric'],
+      evidenceText: '【算定根拠：乳幼児服薬指導加算】患児の体重・年齢に応じた適正用量及び服用方法（飲ませ方・保管方法）を保護者へ指導し手帳へ記載。',
+    },
+    {
+      id: 'kasan_zanyaku',
+      label: '残薬調整・重複防止確認',
+      triggerRiskIds: [],
+      evidenceText: '【確認記録：残薬・重複防止】手元残薬の有無および他科受診・OTC併用薬との重複・相互作用がないことを確認。',
+    },
+  ];
+
+  const S_CHIPS = [
+    { id: 's_fine', label: '体調変わりなし', text: '「体調に変わりなく過ごせている」とのこと。' },
+    { id: 's_bp', label: '血圧安定', text: '自宅血圧は安定して推移しているとのこと。' },
+    { id: 's_no_left', label: '残薬なし', text: '前回処方分の飲み忘れ・残薬はなし。' },
+    { id: 's_no_ade', label: '副作用なし', text: '自覚的な副作用症状の訴えなし。' },
+    { id: 's_better', label: '症状軽快傾向', text: '「症状は落ち着いてきている」と軽快傾向。' },
+    { id: 's_appetite', label: '食欲・睡眠良好', text: '食欲・睡眠ともに良好。' },
+    { id: 's_left_adjust', label: '残薬あり（調整相談）', text: '一部飲み忘れによる残薬あり（次回日数調整相談）。' },
+    { id: 's_hypo_none', label: '低血糖・出血症状なし', text: '低血糖症状や異常な出血傾向の自覚なし。' },
+  ];
+
+  const OP_CHIPS = [
+    {
+      id: 'op_notebook',
+      label: 'お薬手帳確認済',
+      oText: 'お薬手帳にて併用薬・受診歴を確認。',
+      pText: '手帳へ今回調剤内容を記載・貼付し交付。',
+    },
+    {
+      id: 'op_ge',
+      label: 'ジェネリック了承',
+      oText: '後発医薬品への変更・継続について意向確認済。',
+      pText: 'GE医薬品の特徴・変更有無を説明し了承取得。',
+    },
+    {
+      id: 'op_no_ddi',
+      label: '併用禁忌なし',
+      oText: 'OTC・サプリメント含め併用禁忌・重複投薬なしを確認。',
+      pText: '他科受診や市販薬購入時の相談継続を案内。',
+    },
+    {
+      id: 'op_hypo',
+      label: '低血糖対策確認',
+      oText: '低血糖対処法（ブドウ糖携行）の理解度を確認。',
+      pText: '冷汗・動悸時のブドウ糖摂取とシックデイ時の対応を再指導。',
+    },
+    {
+      id: 'op_bleed',
+      label: '出血兆候・手技確認',
+      oText: '出血兆候（皮下出血・歯肉出血・黒色便）なしを確認。',
+      pText: '抜歯・検査予定時の事前申告および異常出血時の連絡を指導。',
+    },
+    {
+      id: 'op_usage',
+      label: '服用方法・注意点説明',
+      oText: '処方用法・用量および服薬アドヒアランスを確認。',
+      pText: '服用タイミングと飲み忘れ時の対処法を具体的に説明。',
+    },
+    {
+      id: 'op_follow',
+      label: 'フォローアップ予定',
+      oText: '次回受診までの経過観察ポイントを整理。',
+      pText: '症状変化や副作用疑い時は薬局へ連絡するよう案内（必要時テレフォンフォロー実施）。',
+    },
+  ];
+
+  function analyzePrescription(rx) {
+    const badges = [];
+    const seen = new Set();
+    const drugAlerts = {};
+
+    for (const drug of rx.drugs || []) {
+      const matched = [];
+      for (const rule of RISK_RULES) {
+        if (rule.patterns.some((re) => re.test(drug.name))) {
+          matched.push({
+            id: rule.id,
+            label: rule.shortTag,
+            tone: rule.tone,
+            fullLabel: rule.label,
+            soapHint: rule.soapHint,
+            nextPlan: rule.nextPlan || '',
+          });
+          if (!seen.has(rule.id)) {
+            seen.add(rule.id);
+            badges.push({
+              id: rule.id,
+              label: rule.label,
+              tone: rule.tone,
+              soapHint: rule.soapHint,
+              nextPlan: rule.nextPlan || '',
+            });
+          }
+        }
+      }
+      drugAlerts[drug.id] = matched;
+    }
+
+    if ((rx.patient?.ageCategory || '').startsWith('小児')) {
+      badges.push({
+        id: 'pediatric',
+        label: '小児(体重・力価確認)',
+        tone: 'caution',
+        soapHint: '体重あたりの適正用量・散剤秤量および飲ませ方の確認。',
+        nextPlan: '次回：飲みやすさ・症状経過と体重変化の確認',
+      });
+    }
+
+    return { badges, drugAlerts };
+  }
+
+  function detectKasanCandidates(rx) {
+    const analysis = analyzePrescription(rx);
+    const riskIds = new Set(analysis.badges.map((b) => b.id));
+    return KASAN_DEFINITIONS.filter(
+      (k) => k.triggerRiskIds.length === 0 || k.triggerRiskIds.some((id) => riskIds.has(id))
+    );
+  }
+
+  function maskPersonName(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return '匿名患者';
+    const clean = raw.replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const parts = clean.split(/[\s　]+/).filter(Boolean);
+    if (parts.length === 0) return '匿名';
+    return parts
+      .map((part) => {
+        if (part.length <= 1) return '○';
+        return part[0] + '○'.repeat(Math.min(part.length - 1, 3));
+      })
+      .join(' ');
+  }
+
+  function maskPatientId(id) {
+    const s = String(id || '').trim();
+    if (!s) return '****';
+    if (s.length <= 4) return '*'.repeat(s.length);
+    return '*'.repeat(s.length - 4) + s.slice(-4);
+  }
+
+  function maskRawLines(rawLines) {
+    return (rawLines || []).map((line) => {
+      const cols = line.split(',');
+      const tag = (cols[0] || '').trim().toUpperCase();
+      if (tag === '1' || tag === 'PT') {
+        if (cols[1]) cols[1] = maskPatientId(cols[1]);
+        if (cols[2]) cols[2] = maskPersonName(cols[2]);
+        if (cols[3]) cols[3] = maskPersonName(cols[3]);
+        if (cols[5]) cols[5] = '********';
+        return cols.join(',');
+      }
+      if (tag === '2' || tag === 'HD') {
+        if (cols[6]) cols[6] = '*** Dr';
+        return cols.join(',');
+      }
+      if (tag === '11') {
+        if (cols[1]) cols[1] = maskPatientId(cols[1]);
+        if (cols[2]) cols[2] = maskPersonName(cols[2]);
+        if (cols[3]) cols[3] = maskPersonName(cols[3]);
+        return cols.join(',');
+      }
+      if (tag === '13') {
+        if (cols[1]) cols[1] = '********';
+        return cols.join(',');
+      }
+      if (tag === '5') {
+        if (cols[3]) cols[3] = '*** Dr';
+        return cols.join(',');
+      }
+      return line;
+    });
+  }
+
+  function anonymizePrescription(rx) {
+    if (!rx) return rx;
+    const rawAgeCat = String(rx.patient?.ageCategory || '成人');
+    const broadAge = rawAgeCat.replace(/\s*\(\d+歳\)/, '') || '成人';
+    return {
+      ...rx,
+      patient: {
+        ...(rx.patient || {}),
+        id: maskPatientId(rx.patient?.id),
+        name: maskPersonName(rx.patient?.name),
+        kana: maskPersonName(rx.patient?.kana),
+        birthDate: rx.patient?.birthDate ? '****-**-**' : '',
+        ageCategory: `${broadAge} (匿名化)`,
+      },
+      clinic: {
+        ...(rx.clinic || {}),
+        doctor: rx.clinic?.doctor ? '担当Dr (匿名化)' : '',
+      },
+      rawLines: maskRawLines(rx.rawLines),
+    };
+  }
+
+  function applyStablePreset(rx, currentWorkflow, options) {
+    const analysis = analyzePrescription(rx);
+    const riskIds = new Set(analysis.badges.map((b) => b.id));
+    const kasanCandidates = detectKasanCandidates(rx);
+
+    const checkedDrugs = {};
+    (rx.drugs || []).forEach((d) => {
+      checkedDrugs[d.id] = true;
+    });
+
+    const selectedS = ['s_fine', 's_no_left', 's_no_ade'];
+    if (
+      riskIds.has('self_injection_hypoglycemia') ||
+      riskIds.has('anticoagulant') ||
+      riskIds.has('antiplatelet')
+    ) {
+      selectedS.push('s_hypo_none');
+    }
+
+    const selectedOP = ['op_notebook', 'op_no_ddi', 'op_usage'];
+    if (riskIds.has('self_injection_hypoglycemia') || riskIds.has('sglt2_sickday')) {
+      selectedOP.push('op_hypo');
+    }
+    if (riskIds.has('anticoagulant') || riskIds.has('antiplatelet')) {
+      selectedOP.push('op_bleed');
+    }
+
+    // Auto-select applicable clinical add-ons (kasan)
+    const checkedKasan = kasanCandidates.map((k) => k.id);
+
+    const nextWf = {
+      ...(currentWorkflow || {}),
+      checkedDrugs,
+      selectedS,
+      selectedOP,
+      checkedKasan,
+      status: currentWorkflow?.status === '送信済' ? '送信済' : '鑑査済',
+    };
+    nextWf.soapText = buildSoapDraft(rx, nextWf, options);
+    return nextWf;
+  }
+
+  function buildSoapDraft(rx, state, options) {
+    const opts = options || {};
+    const selectedS = (state.selectedS || [])
+      .map((id) => S_CHIPS.find((c) => c.id === id))
+      .filter(Boolean);
+    const selectedOP = (state.selectedOP || [])
+      .map((id) => OP_CHIPS.find((c) => c.id === id))
+      .filter(Boolean);
+    const checkedKasan = (state.checkedKasan || [])
+      .map((id) => KASAN_DEFINITIONS.find((k) => k.id === id))
+      .filter(Boolean);
+
+    const analysis = analyzePrescription(rx);
+    const checkedCount = Object.values(state.checkedDrugs || {}).filter(Boolean).length;
+    const totalCount = (rx.drugs || []).length;
+
+    const sLines = selectedS.length
+      ? selectedS.map((c) => c.text)
+      : ['体調確認中（様子・訴えチップをタップして追記）'];
+
+    const doctorLabel =
+      !opts.privacyMode && rx.clinic?.doctor ? `（${rx.clinic.doctor}）` : '';
+
+    const oLines = [
+      `処方元：${rx.clinic?.name || '医療機関'}${doctorLabel}`,
+      `処方内容：${(rx.drugs || []).map((d) => `${d.name} ${d.doseText}`).join('、')}`,
+      `処方監査：${checkedCount}/${totalCount}品目確認${checkedCount === totalCount && totalCount > 0 ? '済' : '中'}`,
+      ...selectedOP.map((c) => c.oText),
+    ];
+
+    const aLines = [];
+    if (analysis.badges.length > 0) {
+      aLines.push(`ハイリスク・注意薬検出：${analysis.badges.map((b) => b.label).join('／')}`);
+      analysis.badges.forEach((b) => aLines.push(`・${b.soapHint}`));
+    } else {
+      aLines.push('処方内容に相互作用・重複・用量逸脱なく、服薬アドヒアランス良好と判断。');
+    }
+    checkedKasan.forEach((k) => {
+      aLines.push(k.evidenceText);
+    });
+
+    const pLines = selectedOP.length
+      ? selectedOP.map((c) => c.pText)
+      : ['各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。'];
+
+    const nextPlans = analysis.badges.map((b) => b.nextPlan).filter(Boolean);
+    if (nextPlans.length > 0) {
+      pLines.push(...nextPlans);
+    } else {
+      pLines.push('次回：症状経過・副作用有無・残薬状況の継続確認。');
+    }
+
+    return [
+      `【S】${sLines.join(' ')}`,
+      `【O】${oLines.join(' / ')}`,
+      `【A】${aLines.join(' ')}`,
+      `【P】${pLines.join(' ')}`,
+    ].join('\n');
+  }
+
+  return {
+    RISK_RULES,
+    KASAN_DEFINITIONS,
+    S_CHIPS,
+    OP_CHIPS,
+    analyzePrescription,
+    detectKasanCandidates,
+    applyStablePreset,
+    buildSoapDraft,
+    maskPersonName,
+    maskPatientId,
+    maskRawLines,
+    anonymizePrescription,
+  };
+});
+
+
+/* === js/jahis-export.js === */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.JahisExport = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  let cachedSjisMap = null;
+
+  function getShiftJisMap() {
+    if (cachedSjisMap) return cachedSjisMap;
+    const dec = new TextDecoder('shift_jis');
+    const map = new Map();
+
+    for (let b = 0; b <= 0x7f; b++) {
+      map.set(String.fromCharCode(b), [b]);
+    }
+    for (let b = 0xa1; b <= 0xdf; b++) {
+      const ch = dec.decode(Uint8Array.of(b));
+      if (ch && !map.has(ch)) map.set(ch, [b]);
+    }
+
+    const leads = [];
+    for (let l = 0x81; l <= 0x9f; l++) leads.push(l);
+    for (let l = 0xe0; l <= 0xfc; l++) leads.push(l);
+
+    for (const l of leads) {
+      for (let t = 0x40; t <= 0xfc; t++) {
+        if (t === 0x7f) continue;
+        const ch = dec.decode(Uint8Array.of(l, t));
+        if (ch && ch !== '\ufffd' && !map.has(ch)) {
+          map.set(ch, [l, t]);
+        }
+      }
+    }
+
+    cachedSjisMap = map;
+    return map;
+  }
+
+  function encodeShiftJis(text) {
+    const map = getShiftJisMap();
+    const out = [];
+    for (const ch of String(text || '')) {
+      if (ch === '\n') {
+        if (out[out.length - 1] !== 0x0d) out.push(0x0d);
+        out.push(0x0a);
+        continue;
+      }
+      const bytes = map.get(ch);
+      if (bytes) {
+        for (let i = 0; i < bytes.length; i++) out.push(bytes[i]);
+      } else {
+        out.push(0x3f); // '?'
+      }
+    }
+    return Uint8Array.from(out);
+  }
+
+  function csvCell(val) {
+    const s = String(val === undefined || val === null ? '' : val).replace(/\r?\n/g, ' ');
+    if (s.includes(',') || s.includes('"')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  }
+
+  function formatYmd(dateStr) {
+    const digits = String(dateStr || '').replace(/[^\d]/g, '');
+    if (digits.length >= 8) return digits.slice(0, 8);
+    return new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  }
+
+  /**
+   * Build JAHIS 調剤結果連携データ (JAHISCZK01) CSV lines.
+   */
+  function buildJahisCzkCsv(rx, workflow, options) {
+    const wf = workflow || rx.workflow || {};
+    const soap = String(wf.soapText || '').trim();
+    const ymd = formatYmd(rx.rxDate);
+    const drugSummary = (rx.drugs || [])
+      .map((d) => `${d.name} ${d.doseText} ${d.usageText} ${d.daysText}`.trim())
+      .join(' / ');
+
+    const soapSingleLine = soap.replace(/\r?\n/g, ' ');
+    const planLine =
+      soap
+        .split(/\r?\n/)
+        .find((l) => l.startsWith('【P】')) || '次回経過確認';
+
+    const lines = [
+      'JAHISCZK01',
+      [
+        '981',
+        rx.queueNumber || '1',
+        ymd,
+        rx.patient?.id || '',
+        rx.patient?.name || '',
+        rx.clinic?.name || '',
+        wf.status || '送信済',
+      ]
+        .map(csvCell)
+        .join(','),
+      ['4', ymd, drugSummary].map(csvCell).join(','),
+      ['411', '1', soapSingleLine].map(csvCell).join(','),
+      ['501', '1', planLine].map(csvCell).join(','),
+    ];
+
+    if ((wf.checkedKasan || []).length > 0) {
+      lines.push(['511', '1', wf.checkedKasan.join('|')].map(csvCell).join(','));
+    }
+
+    const csvText = lines.join('\r\n') + '\r\n';
+    if (options && options.shiftJis) {
+      return encodeShiftJis(csvText);
+    }
+    return csvText;
+  }
+
+  function buildYakurekiText(rx, workflow) {
+    const wf = workflow || rx.workflow || {};
+    const header = [
+      `========================================`,
+      `受付日: ${rx.rxDate || ''} ${rx.receptionTime || ''}  受付番号: ${rx.queueNumber || '-'}`,
+      `患者ID: ${rx.patient?.id || ''}  氏名: ${rx.patient?.name || ''} 様`,
+      `医療機関: ${rx.clinic?.name || ''} ${rx.clinic?.doctor ? `(${rx.clinic.doctor})` : ''}`,
+      `処方薬:`,
+      ...(rx.drugs || []).map(
+        (d, i) => `  ${i + 1}. ${d.name} ${d.doseText} / ${d.usageText} ${d.daysText}`.trim()
+      ),
+      `状態: ${wf.status || '未監査'}`,
+      `----------------------------------------`,
+      wf.soapText || '',
+      `========================================`,
+    ];
+    return header.join('\r\n') + '\r\n';
+  }
+
+  function buildBatchExportCsv(prescriptions, options) {
+    const header = ['受付日', '時刻', '患者ID', '患者名', '医療機関', '状態', '処方薬', 'SOAP記録'];
+    const rows = [header.map(csvCell).join(',')];
+
+    for (const rx of prescriptions || []) {
+      const wf = rx.workflow || {};
+      const drugs = (rx.drugs || []).map((d) => `${d.name}(${d.doseText})`).join(' / ');
+      rows.push(
+        [
+          rx.rxDate || '',
+          rx.receptionTime || '',
+          rx.patient?.id || '',
+          rx.patient?.name || '',
+          rx.clinic?.name || '',
+          wf.status || '未監査',
+          drugs,
+          wf.soapText || '',
+        ]
+          .map(csvCell)
+          .join(',')
+      );
+    }
+
+    const csvText = rows.join('\r\n') + '\r\n';
+    if (options && options.shiftJis) {
+      return encodeShiftJis(csvText);
+    }
+    // UTF-8 with BOM for Excel/Japanese compatibility
+    return '\uFEFF' + csvText;
+  }
+
+  return {
+    encodeShiftJis,
+    buildJahisCzkCsv,
+    buildYakurekiText,
+    buildBatchExportCsv,
+  };
+});
+
+
+/* === js/demo-data.js === */
+(function (root) {
+  'use strict';
+
+  const TODAY = new Date().toISOString().slice(0, 10);
+
+  const RAW_DEMO_PRESCRIPTIONS = [
+    {
+      id: 'demo_06',
+      sourceFile: '202612211040_06.txt',
+      receivedAt: `${TODAY}T10:40:00`,
+      format: 'NSIPS1 (デモ)',
+      eventType: '新規受付',
+      queueNumber: '06',
+      receptionTime: '10:40',
+      rxDate: TODAY,
+      patient: {
+        id: '00001234',
+        name: '山田 花子',
+        kana: 'ヤマダ ハナコ',
+        sex: '女性',
+        birthDate: '1984-03-12',
+        ageCategory: '成人 / サンプルデータ',
+      },
+      clinic: {
+        name: 'あおぞら内科クリニック',
+        code: '1310001',
+        doctor: 'サンプル Dr',
+        department: '内科',
+      },
+      drugs: [
+        {
+          id: 'demo_06_d1',
+          rpNo: '1',
+          seq: '1',
+          code: '612230032',
+          name: 'カルボシステイン錠500mg「トーワ」',
+          doseText: '3錠',
+          dosageClass: '内服',
+          usageText: '1日3回朝昼夕食後 服用',
+          daysText: '7日分',
+        },
+        {
+          id: 'demo_06_d2',
+          rpNo: '1',
+          seq: '2',
+          code: '612220055',
+          name: 'メジコン錠15mg',
+          doseText: '6錠',
+          dosageClass: '内服',
+          usageText: '1日3回朝昼夕食後 服用',
+          daysText: '7日分',
+        },
+        {
+          id: 'demo_06_d3',
+          rpNo: '2',
+          seq: '1',
+          code: '621995001',
+          name: 'モンテルカスト錠10mg「ケミファ」',
+          doseText: '1錠',
+          dosageClass: '内服',
+          usageText: '1日1回就寝前 服用',
+          daysText: '7日分',
+        },
+        {
+          id: 'demo_06_d4',
+          rpNo: '3',
+          seq: '1',
+          code: '610406055',
+          name: 'カロナール錠200',
+          doseText: '2錠',
+          dosageClass: '頓服',
+          usageText: '発熱時 疼痛時',
+          daysText: '10回分',
+        },
+      ],
+      notes: ['架空サンプル表示（NSIPSデモデータ）'],
+      rawLines: [
+        `NSIPS1,1,${TODAY.replace(/-/g, '')},1040`,
+        '1,00001234,山田 花子,ヤマダ ハナコ,2,19840312',
+        `2,06,${TODAY.replace(/-/g, '')},1040,あおぞら内科クリニック,1310001,サンプル Dr,内科`,
+        '3,1,内服,1日3回朝昼夕食後 服用,7,日分',
+        '4,1,1,612230032,カルボシステイン錠500mg「トーワ」,3,錠',
+        '4,1,2,612220055,メジコン錠15mg,6,錠',
+        '3,2,内服,1日1回就寝前 服用,7,日分',
+        '4,2,1,621995001,モンテルカスト錠10mg「ケミファ」,1,錠',
+        '3,3,頓服,発熱時 疼痛時,10,回分',
+        '4,3,1,610406055,カロナール錠200,2,錠',
+      ],
+      defaultWorkflow: {
+        checkedDrugs: {
+          demo_06_d1: true,
+          demo_06_d2: true,
+          demo_06_d3: true,
+          demo_06_d4: true,
+        },
+        selectedS: ['s_fine', 's_no_left'],
+        selectedOP: ['op_notebook', 'op_usage'],
+        soapText: '',
+        status: '送信済',
+      },
+    },
+    {
+      id: 'demo_05',
+      sourceFile: '202612211030_05.txt',
+      receivedAt: `${TODAY}T10:30:00`,
+      format: 'NSIPS1 (デモ)',
+      eventType: '新規受付',
+      queueNumber: '05',
+      receptionTime: '10:30',
+      rxDate: TODAY,
+      patient: {
+        id: '00001235',
+        name: '佐藤 健一 (サンプル)',
+        kana: 'サトウ ケンイチ',
+        sex: '男性',
+        birthDate: '1961-07-22',
+        ageCategory: '成人 (65歳)',
+      },
+      clinic: {
+        name: 'みどり糖尿病内科',
+        code: '1310002',
+        doctor: '高橋 健',
+        department: '糖尿病内科',
+      },
+      drugs: [
+        {
+          id: 'demo_05_d1',
+          rpNo: '1',
+          seq: '1',
+          code: '2492414G1',
+          name: 'インスリン グラルギンBS注ミリオペン',
+          doseText: '2本',
+          dosageClass: '外用',
+          usageText: '1日1回朝食前 皮下注射',
+          daysText: '2本',
+        },
+        {
+          id: 'demo_05_d2',
+          rpNo: '2',
+          seq: '1',
+          code: '622414501',
+          name: 'ジャディアンス錠10mg',
+          doseText: '1錠',
+          dosageClass: '内服',
+          usageText: '1日1回朝食前',
+          daysText: '28日分',
+        },
+        {
+          id: 'demo_05_d3',
+          rpNo: '2',
+          seq: '2',
+          code: '613390011',
+          name: 'バイアスピリン錠100mg',
+          doseText: '1錠',
+          dosageClass: '内服',
+          usageText: '1日1回朝食後',
+          daysText: '28日分',
+        },
+      ],
+      notes: [],
+      rawLines: [
+        `NSIPS1,1,${TODAY.replace(/-/g, '')},1030`,
+        '1,00001235,佐藤 健一 (サンプル),サトウ ケンイチ,1,19610722',
+      ],
+    },
+    {
+      id: 'demo_04',
+      sourceFile: '202612211015_04.txt',
+      receivedAt: `${TODAY}T10:15:00`,
+      format: 'NSIPS1 (デモ)',
+      eventType: '新規受付',
+      queueNumber: '04',
+      receptionTime: '10:15',
+      rxDate: TODAY,
+      patient: {
+        id: '00001236',
+        name: '鈴木 美咲 (サンプル)',
+        kana: 'スズキ ミサキ',
+        sex: '女性',
+        birthDate: '1952-09-05',
+        ageCategory: '高齢 (74歳)',
+      },
+      clinic: {
+        name: '中央循環器クリニック',
+        code: '1310003',
+        doctor: '山本 誠',
+        department: '循環器内科',
+      },
+      drugs: [
+        {
+          id: 'demo_04_d1',
+          rpNo: '1',
+          seq: '1',
+          code: '622219701',
+          name: 'エリキュース錠5mg',
+          doseText: '2錠',
+          dosageClass: '内服',
+          usageText: '1日2回朝夕食後',
+          daysText: '28日分',
+        },
+        {
+          id: 'demo_04_d2',
+          rpNo: '2',
+          seq: '1',
+          code: '622051201',
+          name: 'アムロジピンOD錠5mg「トーワ」',
+          doseText: '1錠',
+          dosageClass: '内服',
+          usageText: '1日1回朝食後',
+          daysText: '28日分',
+        },
+      ],
+      notes: [],
+      rawLines: [],
+    },
+    {
+      id: 'demo_03',
+      sourceFile: '202612211005_03.txt',
+      receivedAt: `${TODAY}T10:05:00`,
+      format: 'NSIPS1 (デモ)',
+      eventType: '新規受付',
+      queueNumber: '03',
+      receptionTime: '10:05',
+      rxDate: TODAY,
+      patient: {
+        id: '00001237',
+        name: '高橋 誠 (サンプル)',
+        kana: 'タカハシ マコト',
+        sex: '男性',
+        birthDate: '1990-04-18',
+        ageCategory: '成人 (36歳)',
+      },
+      clinic: {
+        name: 'ひまわり耳鼻咽喉科',
+        code: '1310004',
+        doctor: '高橋 仁',
+        department: '耳鼻咽喉科',
+      },
+      drugs: [
+        {
+          id: 'demo_03_d1',
+          rpNo: '1',
+          seq: '1',
+          code: '622253601',
+          name: 'フェキソフェナジン塩酸塩錠60mg「サワイ」',
+          doseText: '2錠',
+          dosageClass: '内服',
+          usageText: '1日2回朝夕食後',
+          daysText: '14日分',
+        },
+        {
+          id: 'demo_03_d2',
+          rpNo: '2',
+          seq: '1',
+          code: '1329711Q1',
+          name: 'アラミスト点鼻液27.5μg56噴霧用',
+          doseText: '2本',
+          dosageClass: '外用',
+          usageText: '1日1回各鼻腔に2噴霧',
+          daysText: '2本',
+        },
+      ],
+      notes: [],
+      rawLines: [],
+    },
+    {
+      id: 'demo_02',
+      sourceFile: '202612210950_02.txt',
+      receivedAt: `${TODAY}T09:50:00`,
+      format: 'NSIPS1 (デモ)',
+      eventType: '新規受付',
+      queueNumber: '02',
+      receptionTime: '09:50',
+      rxDate: TODAY,
+      patient: {
+        id: '00001238',
+        name: '田中 良子 (サンプル)',
+        kana: 'タナカ リョウコ',
+        sex: '女性',
+        birthDate: '1959-12-01',
+        ageCategory: '高齢 (67歳)',
+      },
+      clinic: {
+        name: 'リウマチ膠原病クリニック',
+        code: '1310005',
+        doctor: '中村 智子',
+        department: 'リウマチ科',
+      },
+      drugs: [
+        {
+          id: 'demo_02_d1',
+          rpNo: '1',
+          seq: '1',
+          code: '613990051',
+          name: 'メトトレキサートカプセル2mg「ファイザー」',
+          doseText: '4カプセル',
+          dosageClass: '内服',
+          usageText: '週1回金曜朝食後',
+          daysText: '4週分',
+        },
+        {
+          id: 'demo_02_d2',
+          rpNo: '2',
+          seq: '1',
+          code: '613390011',
+          name: 'バイアスピリン錠100mg',
+          doseText: '1錠',
+          dosageClass: '内服',
+          usageText: '1日1回朝食後',
+          daysText: '28日分',
+        },
+        {
+          id: 'demo_02_d3',
+          rpNo: '2',
+          seq: '2',
+          code: '612320102',
+          name: 'レバミピド錠100mg「オーツカ」',
+          doseText: '3錠',
+          dosageClass: '内服',
+          usageText: '1日3回朝昼夕食後',
+          daysText: '28日分',
+        },
+      ],
+      notes: [],
+      rawLines: [],
+    },
+  ];
+
+  root.DemoNsipsData = {
+    getInitialList: function () {
+      return RAW_DEMO_PRESCRIPTIONS.map((rx) => {
+        const analysis = root.ClinicalRules.analyzePrescription(rx);
+        const wf = rx.defaultWorkflow || {
+          checkedDrugs: {},
+          selectedS: [],
+          selectedOP: [],
+          soapText: '',
+          status: '未監査',
+        };
+        return {
+          ...rx,
+          badges: analysis.badges,
+          drugAlerts: analysis.drugAlerts,
+          workflow: wf,
+        };
+      });
+    },
+  };
+})(window);
+
+
+/* === js/app.js === */
+(function () {
+  'use strict';
+
+  const STORAGE_KEY_STATE = 'lily_ipad_connect_wf_v1';
+  const STORAGE_KEY_SERVER = 'lily_ipad_connect_server_url';
+
+  function isPublicOrigin() {
+    const proto = window.location.protocol;
+    const host = window.location.hostname || '';
+    if (proto === 'file:') return false;
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      /^192\.168\.\d+\.\d+$/.test(host) ||
+      /^10\.\d+\.\d+\.\d+$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host) ||
+      host.endsWith('.local')
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  const state = {
+    mode: 'checking', // 'live' | 'browser-watch' | 'demo'
+    privacyMode: isPublicOrigin(),
+    serverBase: localStorage.getItem(STORAGE_KEY_SERVER) || '',
+    prescriptions: [],
+    selectedId: null,
+    filter: 'all', // 'all' | 'pending' | 'sent'
+    search: '',
+    dateFilter: '', // '' means all dates
+    showRaw: false,
+    soundEnabled: true,
+    newlyAddedIds: new Set(),
+    manualSoapOverrides: new Set(),
+    eventSource: null,
+    livePollTimer: null,
+    dirHandle: null,
+    ssdDirHandle: null,
+    dirPollTimer: null,
+    dirSeenSignatures: new Map(),
+    simSeq: 10,
+    nsipsDir: '',
+    outboxDir: '',
+    ssdDir: '',
+    endpointInfo: '接続確認中...',
+  };
+
+  const els = {
+    appShell: document.getElementById('appShell'),
+    connectionBadge: document.getElementById('connectionBadge'),
+    connectionLabel: document.getElementById('connectionLabel'),
+    dateFilter: document.getElementById('dateFilter'),
+    allDatesBtn: document.getElementById('allDatesBtn'),
+    refreshBtn: document.getElementById('refreshBtn'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    searchInput: document.getElementById('searchInput'),
+    filterTabs: document.querySelectorAll('.filter-tab'),
+    countAll: document.getElementById('countAll'),
+    countPending: document.getElementById('countPending'),
+    countSent: document.getElementById('countSent'),
+    queueList: document.getElementById('queueList'),
+    mobileBackBtn: document.getElementById('mobileBackBtn'),
+    endpointText: document.getElementById('endpointText'),
+    privacyToggleBtn: document.getElementById('privacyToggleBtn'),
+    clearSessionBtn: document.getElementById('clearSessionBtn'),
+    quickImportBtn: document.getElementById('quickImportBtn'),
+    simulateBtn: document.getElementById('simulateBtn'),
+    soundToggleBtn: document.getElementById('soundToggleBtn'),
+    rawToggleBtn: document.getElementById('rawToggleBtn'),
+    detailScroll: document.getElementById('detailScroll'),
+    copySoapBtn: document.getElementById('copySoapBtn'),
+    downloadJahisBtn: document.getElementById('downloadJahisBtn'),
+    sendSoapBtn: document.getElementById('sendSoapBtn'),
+    settingsModal: document.getElementById('settingsModal'),
+    closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+    serverUrlInput: document.getElementById('serverUrlInput'),
+    connectServerBtn: document.getElementById('connectServerBtn'),
+    nsipsDirInput: document.getElementById('nsipsDirInput'),
+    updateDirBtn: document.getElementById('updateDirBtn'),
+    outboxDirInput: document.getElementById('outboxDirInput'),
+    updateOutboxBtn: document.getElementById('updateOutboxBtn'),
+    ssdDirInput: document.getElementById('ssdDirInput'),
+    updateSsdBtn: document.getElementById('updateSsdBtn'),
+    pickBrowserFolderBtn: document.getElementById('pickBrowserFolderBtn'),
+    pickSsdFolderBtn: document.getElementById('pickSsdFolderBtn'),
+    manualFileInput: document.getElementById('manualFileInput'),
+    batchCsvBtn: document.getElementById('batchCsvBtn'),
+    ssdArchiveBtn: document.getElementById('ssdArchiveBtn'),
+    toast: document.getElementById('toast'),
+  };
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('is-visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toast.classList.remove('is-visible');
+    }, 2600);
+  }
+
+  function playArrivalChime() {
+    if (!state.soundEnabled) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const now = ctx.currentTime;
+      [660, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.06, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.23);
+      });
+    } catch (_) {}
+  }
+
+  function clearLocalWorkflowStorage() {
+    try {
+      localStorage.removeItem(STORAGE_KEY_STATE);
+    } catch (_) {}
+  }
+
+  function loadLocalWorkflowMap() {
+    if (state.privacyMode || isPublicOrigin()) {
+      clearLocalWorkflowStorage();
+      return {};
+    }
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_STATE) || '{}');
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveLocalWorkflow(id, wf) {
+    if (state.privacyMode || isPublicOrigin()) {
+      return;
+    }
+    const map = loadLocalWorkflowMap();
+    map[id] = wf;
+    try {
+      localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function getDisplayRx(rx) {
+    if (!rx) return rx;
+    return state.privacyMode ? window.ClinicalRules.anonymizePrescription(rx) : rx;
+  }
+
+  function updatePrivacyUi() {
+    if (!els.privacyToggleBtn) return;
+    if (state.privacyMode) {
+      els.privacyToggleBtn.textContent = '🔒 匿名化ON';
+      els.privacyToggleBtn.classList.add('is-privacy-on');
+    } else {
+      els.privacyToggleBtn.textContent = '🔓 実名表示';
+      els.privacyToggleBtn.classList.remove('is-privacy-on');
+    }
+  }
+
+  function getApiBase() {
+    return (state.serverBase || '').replace(/\/+$/, '');
+  }
+
+  function updateConnectionUi(mode, label, endpoint) {
+    state.mode = mode;
+    state.endpointInfo = endpoint;
+    els.connectionLabel.textContent = label;
+    els.endpointText.textContent = endpoint;
+
+    els.connectionBadge.classList.remove('is-demo', 'is-offline');
+    if (mode === 'demo') {
+      els.connectionBadge.classList.add('is-demo');
+    } else if (mode === 'offline') {
+      els.connectionBadge.classList.add('is-offline');
+    }
+  }
+
+  function sortPrescriptions(list) {
+    return list.slice().sort((a, b) => {
+      const ta = `${a.rxDate || ''} ${a.receptionTime || ''}`;
+      const tb = `${b.rxDate || ''} ${b.receptionTime || ''}`;
+      if (tb !== ta) return tb.localeCompare(ta);
+      return String(b.receivedAt || '').localeCompare(String(a.receivedAt || ''));
+    });
+  }
+
+  function upsertPrescription(rx, isLiveArrival) {
+    const idx = state.prescriptions.findIndex((p) => p.id === rx.id);
+    if (idx >= 0) {
+      state.prescriptions[idx] = rx;
+    } else {
+      state.prescriptions.unshift(rx);
+      if (isLiveArrival) {
+        state.newlyAddedIds.add(rx.id);
+        playArrivalChime();
+        const disp = getDisplayRx(rx);
+        showToast(`新着NSIPS受信: ${disp.patient.name} 様`);
+      }
+    }
+    state.prescriptions = sortPrescriptions(state.prescriptions);
+    if (!state.selectedId && state.prescriptions.length > 0) {
+      state.selectedId = state.prescriptions[0].id;
+    }
+  }
+
+  function getFilteredPrescriptions() {
+    const q = state.search.trim().toLowerCase();
+    return state.prescriptions.filter((rx) => {
+      const status = rx.workflow?.status || '未監査';
+      if (state.filter === 'sent' && status !== '送信済') return false;
+      if (state.filter === 'pending' && status === '送信済') return false;
+
+      if (state.dateFilter && rx.rxDate && rx.rxDate !== state.dateFilter) {
+        return false;
+      }
+
+      if (q) {
+        const dRx = getDisplayRx(rx);
+        const drugStr = (dRx.drugs || []).map((d) => d.name).join(' ').toLowerCase();
+        const hay = `${dRx.patient?.name || ''} ${dRx.patient?.kana || ''} ${dRx.patient?.id || ''} ${dRx.clinic?.name || ''} ${drugStr}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderQueue() {
+    const all = state.prescriptions.filter(
+      (rx) => !state.dateFilter || !rx.rxDate || rx.rxDate === state.dateFilter
+    );
+    const sentCount = all.filter((rx) => rx.workflow?.status === '送信済').length;
+    const pendingCount = all.length - sentCount;
+
+    els.countAll.textContent = String(all.length);
+    els.countPending.textContent = String(pendingCount);
+    els.countSent.textContent = String(sentCount);
+
+    const list = getFilteredPrescriptions();
+    if (list.length === 0) {
+      els.queueList.innerHTML =
+        '<div class="empty-state">該当する処方データがありません</div>';
+      return;
+    }
+
+    els.queueList.innerHTML = list
+      .map((rawRx) => {
+        const rx = getDisplayRx(rawRx);
+        const isSelected = rx.id === state.selectedId;
+        const isNew = state.newlyAddedIds.has(rx.id);
+        const status = rx.workflow?.status || '未監査';
+        const statusClass =
+          status === '送信済'
+            ? 'pill-status-sent'
+            : status === '鑑査済' || status === '鑑査中'
+            ? 'pill-status-checking'
+            : 'pill-status-pending';
+
+        const badgesHtml = (rx.badges || [])
+          .slice(0, 3)
+          .map((b) => {
+            const cls =
+              b.tone === 'danger'
+                ? 'pill-danger'
+                : b.tone === 'warning'
+                ? 'pill-warning'
+                : 'pill-caution';
+            return `<span class="pill ${cls}">⚠ ${escapeHtml(b.label)}</span>`;
+          })
+          .join('');
+
+        const drugPreview = (rx.drugs || []).map((d) => d.name).join(' ');
+        const qNum = rx.queueNumber ? `#${rx.queueNumber}・` : '';
+
+        return `
+          <button
+            type="button"
+            class="queue-card ${isSelected ? 'is-selected' : ''} ${isNew ? 'is-new' : ''}"
+            data-rx-id="${escapeHtml(rx.id)}"
+          >
+            <div class="queue-card-top">
+              <span class="queue-name">${escapeHtml(rx.patient?.name || '氏名未設定')} 様</span>
+              <span class="queue-meta">${escapeHtml(qNum)}${escapeHtml(rx.receptionTime || '')}</span>
+            </div>
+            <div class="badge-row">
+              <span class="pill ${statusClass}">${status === '送信済' ? '✓ ' : ''}${escapeHtml(status)}</span>
+              ${badgesHtml}
+            </div>
+            <div class="queue-drugs-preview">${escapeHtml(drugPreview || '薬品データなし')}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    els.queueList.querySelectorAll('.queue-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedId = btn.getAttribute('data-rx-id');
+        state.newlyAddedIds.delete(state.selectedId);
+        els.appShell.classList.add('mobile-detail');
+        renderQueue();
+        renderDetail();
+      });
+    });
+  }
+
+  function getSelectedRx() {
+    return state.prescriptions.find((p) => p.id === state.selectedId) || null;
+  }
+
+  function getOrBuildSoapText(rx) {
+    const wf = rx.workflow || {};
+    if (wf.soapText && wf.soapText.trim().length > 0) {
+      return wf.soapText;
+    }
+    return window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), wf, {
+      privacyMode: state.privacyMode,
+    });
+  }
+
+  function renderDetail() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) {
+      els.detailScroll.innerHTML = '<div class="empty-state">処方データを選択してください</div>';
+      els.sendSoapBtn.textContent = '🚀 薬歴へ送信・完了にする';
+      return;
+    }
+    const rx = getDisplayRx(rawRx);
+
+    const wf = rx.workflow || {
+      checkedDrugs: {},
+      selectedS: [],
+      selectedOP: [],
+      soapText: '',
+      status: '未監査',
+    };
+
+    const totalDrugs = (rx.drugs || []).length;
+    const checkedCount = (rx.drugs || []).filter((d) => wf.checkedDrugs?.[d.id]).length;
+    const status = wf.status || '未監査';
+
+    const statusBannerClass =
+      status === '送信済'
+        ? 'is-sent'
+        : status === '鑑査済' || status === '鑑査中'
+        ? 'is-checking'
+        : 'is-pending';
+
+    const statusText =
+      status === '送信済'
+        ? '✓ 送信済（薬歴連携完了）'
+        : status === '鑑査済'
+        ? `✓ 鑑査確認完了（${checkedCount}/${totalDrugs}）`
+        : `処方監査中（${checkedCount}/${totalDrugs}品目確認済）`;
+
+    const riskBannerHtml = (rx.badges || [])
+      .map((b) => {
+        const cls =
+          b.tone === 'danger'
+            ? 'pill-danger'
+            : b.tone === 'warning'
+            ? 'pill-warning'
+            : 'pill-caution';
+        return `<span class="pill ${cls}">⚠ ${escapeHtml(b.label)}</span>`;
+      })
+      .join('');
+
+    const drugCardsHtml = (rx.drugs || [])
+      .map((drug) => {
+        const isChecked = Boolean(wf.checkedDrugs?.[drug.id]);
+        const alerts = (rx.drugAlerts?.[drug.id] || [])
+          .map((a) => `<span class="pill pill-${a.tone}">${escapeHtml(a.label)}</span>`)
+          .join('');
+
+        return `
+          <button
+            type="button"
+            class="drug-card ${isChecked ? 'is-checked' : ''}"
+            data-drug-id="${escapeHtml(drug.id)}"
+          >
+            <span class="drug-check" aria-hidden="true">${isChecked ? '✓' : ''}</span>
+            <span class="drug-body">
+              <span class="drug-name">${escapeHtml(drug.name)}</span>
+              <span class="drug-meta-row">
+                ${drug.doseText ? `<span class="dose-badge">${escapeHtml(drug.doseText)}</span>` : ''}
+                <span class="usage-text">${escapeHtml(drug.usageText || '')} ${escapeHtml(drug.daysText || '')}</span>
+                ${alerts}
+              </span>
+            </span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const sChipsHtml = window.ClinicalRules.S_CHIPS.map((chip) => {
+      const selected = (wf.selectedS || []).includes(chip.id);
+      return `
+        <button
+          type="button"
+          class="tap-chip ${selected ? 'is-selected' : ''}"
+          data-s-chip="${escapeHtml(chip.id)}"
+        >+ ${escapeHtml(chip.label)}</button>
+      `;
+    }).join('');
+
+    const opChipsHtml = window.ClinicalRules.OP_CHIPS.map((chip) => {
+      const selected = (wf.selectedOP || []).includes(chip.id);
+      return `
+        <button
+          type="button"
+          class="tap-chip ${selected ? 'is-selected' : ''}"
+          data-op-chip="${escapeHtml(chip.id)}"
+        >+ ${escapeHtml(chip.label)}</button>
+      `;
+    }).join('');
+
+    const kasanCandidates = window.ClinicalRules.detectKasanCandidates(rx);
+    const kasanChipsHtml = kasanCandidates
+      .map((k) => {
+        const selected = (wf.checkedKasan || []).includes(k.id);
+        return `
+          <button
+            type="button"
+            class="tap-chip ${selected ? 'is-selected' : ''}"
+            data-kasan-chip="${escapeHtml(k.id)}"
+          >${selected ? '✓ ' : '+ '}${escapeHtml(k.label)}</button>
+        `;
+      })
+      .join('');
+
+    const soapValue = getOrBuildSoapText(rx);
+    const rawHtml = state.showRaw
+      ? `
+        <section class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">受信生データ (${escapeHtml(rx.sourceFile || '')} / ${escapeHtml(rx.format || 'NSIPS')})</h3>
+          </div>
+          <pre class="raw-box">${escapeHtml((rx.rawLines || []).join('\n') || '生データなし')}</pre>
+        </section>
+      `
+      : '';
+
+    els.detailScroll.innerHTML = `
+      <section class="patient-header">
+        <div class="patient-title-row">
+          <div class="patient-name-wrap">
+            <h2 class="patient-name">${escapeHtml(rx.patient?.name || '')} 様</h2>
+            <span class="patient-kana">(${escapeHtml(rx.patient?.kana || '')})</span>
+          </div>
+          <div class="badge-row">${riskBannerHtml}</div>
+        </div>
+        <div class="patient-sub-row">
+          <span>ID: ${escapeHtml(rx.patient?.id || '---')}</span>
+          <span>${escapeHtml(rx.patient?.ageCategory || '成人')}</span>
+          <span>${escapeHtml(rx.rxDate || '')} ${escapeHtml(rx.receptionTime || '')}</span>
+          <span class="clinic-chip">🏥 ${escapeHtml(rx.clinic?.name || '')}${rx.clinic?.doctor ? ` (${escapeHtml(rx.clinic.doctor)})` : ''}</span>
+        </div>
+        <div class="status-banner ${statusBannerClass}">${escapeHtml(statusText)}</div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-header">
+          <h3 class="section-title">
+            <span class="step-badge">1</span>
+            <span>処方鑑査チェック（${checkedCount} / ${totalDrugs} 品目）</span>
+          </h3>
+          <button id="checkAllDrugsBtn" type="button" class="btn-secondary">✓ すべて確認済にする</button>
+        </div>
+        <div class="drug-grid">${drugCardsHtml || '<div class="empty-state">薬剤レコードがありません</div>'}</div>
+      </section>
+
+      <section class="section-card">
+        <div class="section-header">
+          <h3 class="section-title">
+            <span class="step-badge">2</span>
+            <span>投薬・服薬指導 & SOAP自動作成 (タップで即反映)</span>
+          </h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="autoStablePresetBtn" type="button" class="btn-accent-soft">✨ 前回同様・オート完成</button>
+            <button id="regenSoapBtn" type="button" class="btn-secondary">↻ SOAP自動再生成</button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <div class="chip-group-label">▼ 算定加算・算定根拠 (タップで個別指導対応文を【A】に自動追記)</div>
+          <div class="chip-list">${kasanChipsHtml}</div>
+        </div>
+
+        <div class="chip-group">
+          <div class="chip-group-label">▼ 患者様の様子・訴え (タップで【S】に追記)</div>
+          <div class="chip-list">${sChipsHtml}</div>
+        </div>
+
+        <div class="chip-group">
+          <div class="chip-group-label">▼ 確認・指導ポイント (タップで【O】【P】に追記)</div>
+          <div class="chip-list">${opChipsHtml}</div>
+        </div>
+
+        <div class="soap-editor-wrap">
+          <div class="chip-group-label">▼ 完成SOAPテキスト（次回確認計画込み・編集可能）</div>
+          <textarea id="soapTextarea" class="soap-textarea" spellcheck="false">${escapeHtml(soapValue)}</textarea>
+        </div>
+      </section>
+
+      ${rawHtml}
+    `;
+
+    els.sendSoapBtn.textContent =
+      status === '送信済' ? '🚀 再アップ (共有出力・完了済)' : '🚀 薬歴へ送信・自動出力';
+
+    // Bind drug cards
+    els.detailScroll.querySelectorAll('.drug-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const drugId = card.getAttribute('data-drug-id');
+        toggleDrugCheck(rawRx, drugId);
+      });
+    });
+
+    const checkAllBtn = document.getElementById('checkAllDrugsBtn');
+    if (checkAllBtn) {
+      checkAllBtn.addEventListener('click', () => checkAllDrugs(rawRx));
+    }
+
+    const autoStableBtn = document.getElementById('autoStablePresetBtn');
+    if (autoStableBtn) {
+      autoStableBtn.addEventListener('click', () => {
+        state.manualSoapOverrides.delete(rawRx.id);
+        const nextWf = window.ClinicalRules.applyStablePreset(
+          getDisplayRx(rawRx),
+          rawRx.workflow,
+          { privacyMode: state.privacyMode }
+        );
+        persistWorkflow(rawRx, nextWf);
+        renderQueue();
+        renderDetail();
+        showToast('全品目チェック・加算根拠・SOAPを自動完成しました');
+      });
+    }
+
+    els.detailScroll.querySelectorAll('[data-kasan-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'checkedKasan', chipBtn.getAttribute('data-kasan-chip'));
+      });
+    });
+
+    els.detailScroll.querySelectorAll('[data-s-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'selectedS', chipBtn.getAttribute('data-s-chip'));
+      });
+    });
+
+    els.detailScroll.querySelectorAll('[data-op-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'selectedOP', chipBtn.getAttribute('data-op-chip'));
+      });
+    });
+
+    const regenBtn = document.getElementById('regenSoapBtn');
+    if (regenBtn) {
+      regenBtn.addEventListener('click', () => {
+        state.manualSoapOverrides.delete(rawRx.id);
+        const draft = window.ClinicalRules.buildSoapDraft(getDisplayRx(rawRx), rawRx.workflow, {
+          privacyMode: state.privacyMode,
+        });
+        persistWorkflow(rawRx, { ...rawRx.workflow, soapText: draft });
+        renderDetail();
+        showToast('SOAPを再生成しました');
+      });
+    }
+
+    const textarea = document.getElementById('soapTextarea');
+    if (textarea) {
+      textarea.addEventListener('input', () => {
+        state.manualSoapOverrides.add(rawRx.id);
+        rawRx.workflow.soapText = textarea.value;
+      });
+      textarea.addEventListener('blur', () => {
+        persistWorkflow(rawRx, { ...rawRx.workflow, soapText: textarea.value });
+      });
+    }
+  }
+
+  async function persistWorkflow(rx, nextWorkflow) {
+    rx.workflow = nextWorkflow;
+    saveLocalWorkflow(rx.id, nextWorkflow);
+
+    if (state.mode === 'live') {
+      try {
+        await fetch(`${getApiBase()}/api/prescriptions/${encodeURIComponent(rx.id)}/state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextWorkflow),
+        });
+      } catch (_) {}
+    }
+  }
+
+  function computeAuditStatus(rx, checkedDrugs, currentStatus) {
+    if (currentStatus === '送信済') return '送信済';
+    const total = (rx.drugs || []).length;
+    const count = (rx.drugs || []).filter((d) => checkedDrugs[d.id]).length;
+    if (total > 0 && count === total) return '鑑査済';
+    if (count > 0) return '鑑査中';
+    return '未監査';
+  }
+
+  function toggleDrugCheck(rx, drugId) {
+    const wf = rx.workflow || { checkedDrugs: {}, selectedS: [], selectedOP: [], soapText: '', status: '未監査' };
+    const checkedDrugs = { ...(wf.checkedDrugs || {}), [drugId]: !wf.checkedDrugs?.[drugId] };
+    const status = computeAuditStatus(rx, checkedDrugs, wf.status);
+    const nextWf = { ...wf, checkedDrugs, status };
+    if (!state.manualSoapOverrides.has(rx.id)) {
+      nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
+        privacyMode: state.privacyMode,
+      });
+    }
+    persistWorkflow(rx, nextWf);
+    renderQueue();
+    renderDetail();
+  }
+
+  function checkAllDrugs(rx) {
+    const wf = rx.workflow || { checkedDrugs: {}, selectedS: [], selectedOP: [], soapText: '', status: '未監査' };
+    const checkedDrugs = {};
+    (rx.drugs || []).forEach((d) => {
+      checkedDrugs[d.id] = true;
+    });
+    const status = computeAuditStatus(rx, checkedDrugs, wf.status);
+    const nextWf = { ...wf, checkedDrugs, status };
+    if (!state.manualSoapOverrides.has(rx.id)) {
+      nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
+        privacyMode: state.privacyMode,
+      });
+    }
+    persistWorkflow(rx, nextWf);
+    renderQueue();
+    renderDetail();
+    showToast('全品目を監査確認済にしました');
+  }
+
+  function toggleChip(rx, field, chipId) {
+    const wf = rx.workflow || { checkedDrugs: {}, selectedS: [], selectedOP: [], soapText: '', status: '未監査' };
+    const list = Array.isArray(wf[field]) ? wf[field].slice() : [];
+    const idx = list.indexOf(chipId);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+    } else {
+      list.push(chipId);
+    }
+    const nextWf = { ...wf, [field]: list };
+    if (!state.manualSoapOverrides.has(rx.id)) {
+      nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
+        privacyMode: state.privacyMode,
+      });
+    }
+    persistWorkflow(rx, nextWf);
+    renderDetail();
+  }
+
+  async function copySoapToClipboard() {
+    const rx = getSelectedRx();
+    if (!rx) return;
+    const text = getOrBuildSoapText(rx);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('SOAP薬歴をiPadクリップボードにコピーしました');
+    } catch (_) {
+      showToast('コピーに失敗しました（テキストを選択してコピーしてください）');
+    }
+  }
+
+  function downloadBlob(data, mimeType, fileName) {
+    const blob = new Blob([data], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function writeToBrowserSsdFolder(rx, wf) {
+    if (!state.ssdDirHandle) return false;
+    try {
+      const safeId = String(rx.id || `rx_${Date.now()}`).replace(/[^\w.-]/g, '_');
+      const ym = String(rx.rxDate || new Date().toISOString().slice(0, 10)).slice(0, 7) || 'archive';
+      const monthDir = await state.ssdDirHandle.getDirectoryHandle(ym, { create: true });
+
+      const csvHandle = await monthDir.getFileHandle(`CZK_${safeId}.csv`, { create: true });
+      const csvWriter = await csvHandle.createWritable();
+      await csvWriter.write(window.JahisExport.buildJahisCzkCsv(rx, wf, { shiftJis: true }));
+      await csvWriter.close();
+
+      const txtHandle = await monthDir.getFileHandle(`SOAP_${safeId}.txt`, { create: true });
+      const txtWriter = await txtHandle.createWritable();
+      await txtWriter.write(window.JahisExport.buildYakurekiText(rx, wf));
+      await txtWriter.close();
+      return true;
+    } catch (err) {
+      console.warn('SSD folder write error:', err);
+      return false;
+    }
+  }
+
+  function downloadCurrentJahisCsv() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) return;
+    const rx = getDisplayRx(rawRx);
+    const textarea = document.getElementById('soapTextarea');
+    const wf = {
+      ...(rawRx.workflow || {}),
+      soapText: textarea ? textarea.value : getOrBuildSoapText(rawRx),
+    };
+    const bytes = window.JahisExport.buildJahisCzkCsv(rx, wf, { shiftJis: true });
+    const safeId = String(rx.id || Date.now()).replace(/[^\w.-]/g, '_');
+    downloadBlob(bytes, 'text/csv;charset=shift_jis', `CZK_${safeId}.csv`);
+    showToast('JAHIS連携CSV (Shift-JIS) を保存しました（「ファイル」からSSDへ保存可能）');
+  }
+
+  function downloadBatchCsv() {
+    const sent = state.prescriptions.filter((p) => p.workflow?.status === '送信済');
+    const targets = sent.length > 0 ? sent : state.prescriptions;
+    if (targets.length === 0) {
+      showToast('出力対象の処方データがありません');
+      return;
+    }
+    const list = targets.map((r) => getDisplayRx(r));
+    const csv = window.JahisExport.buildBatchExportCsv(list);
+    const ymd = new Date().toISOString().slice(0, 10);
+    downloadBlob(csv, 'text/csv;charset=utf-8', `yakureki_${ymd}.csv`);
+    showToast(`${list.length}件の薬歴まとめCSVを出力しました`);
+  }
+
+  function downloadSsdArchiveTxt() {
+    const sent = state.prescriptions.filter((p) => p.workflow?.status === '送信済');
+    const targets = sent.length > 0 ? sent : state.prescriptions;
+    if (targets.length === 0) {
+      showToast('保存対象の薬歴がありません');
+      return;
+    }
+    const blocks = targets.map((r) => {
+      const disp = getDisplayRx(r);
+      return window.JahisExport.buildYakurekiText(disp, disp.workflow || r.workflow || {});
+    });
+    const ymd = new Date().toISOString().slice(0, 10);
+    downloadBlob(blocks.join('\r\n'), 'text/plain;charset=utf-8', `yakureki_SSD_${ymd}.txt`);
+    showToast(`SSD保存用アーカイブ (${targets.length}件) を出力しました`);
+  }
+
+  async function markPrescriptionSent() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) return;
+    const textarea = document.getElementById('soapTextarea');
+    const soapText = textarea ? textarea.value : getOrBuildSoapText(rawRx);
+    const checkedDrugs = { ...(rawRx.workflow?.checkedDrugs || {}) };
+    (rawRx.drugs || []).forEach((d) => {
+      checkedDrugs[d.id] = true;
+    });
+    const nextWf = {
+      ...(rawRx.workflow || {}),
+      checkedDrugs,
+      soapText,
+      status: '送信済',
+    };
+    await persistWorkflow(rawRx, nextWf);
+
+    const disp = getDisplayRx(rawRx);
+    let exportedToServer = false;
+    let savedToSsd = false;
+
+    if (state.mode === 'live') {
+      try {
+        const jahisCsv = window.JahisExport.buildJahisCzkCsv(disp, nextWf, { shiftJis: false });
+        const yakurekiText = window.JahisExport.buildYakurekiText(disp, nextWf);
+        const safeId = String(disp.id || Date.now()).replace(/[^\w.-]/g, '_');
+        const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const indexLine = `${disp.queueNumber || '1'},1,${ymd},CZK_${safeId}.csv\r\n`;
+
+        const res = await fetch(`${getApiBase()}/api/export-yakureki`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: disp.id,
+            prescription: disp,
+            workflow: nextWf,
+            jahisCsv,
+            indexLine,
+            yakurekiText,
+          }),
+        });
+        if (res.ok) {
+          const resJson = await res.json();
+          exportedToServer = Boolean(resJson.ok);
+          savedToSsd = Boolean(resJson.ssdDir);
+        }
+      } catch (_) {}
+    }
+
+    if (state.ssdDirHandle) {
+      const ok = await writeToBrowserSsdFolder(disp, nextWf);
+      if (ok) savedToSsd = true;
+    }
+
+    renderQueue();
+    renderDetail();
+
+    if (exportedToServer && savedToSsd) {
+      showToast(`${disp.patient?.name || ''} 様：共有フォルダ＆SSDへ自動出力しました`);
+    } else if (exportedToServer) {
+      showToast(`${disp.patient?.name || ''} 様：JAHIS薬歴ファイルを共有フォルダへ出力しました`);
+    } else if (savedToSsd) {
+      showToast(`${disp.patient?.name || ''} 様：SSDフォルダへ自動保存しました`);
+    } else {
+      showToast(`${disp.patient?.name || ''} 様の薬歴を完了にしました`);
+    }
+  }
+
+  // Live SSE / Polling Connection
+  function disconnectLive() {
+    if (state.eventSource) {
+      state.eventSource.close();
+      state.eventSource = null;
+    }
+    if (state.livePollTimer) {
+      clearInterval(state.livePollTimer);
+      state.livePollTimer = null;
+    }
+  }
+
+  function applyApiPayload(data, notifyNew) {
+    const savedMap = loadLocalWorkflowMap();
+    let incoming = [];
+
+    if (Array.isArray(data.prescriptions)) {
+      incoming = data.prescriptions;
+    } else if (Array.isArray(data.rawFiles)) {
+      const wfMap = data.workflowState || {};
+      incoming = data.rawFiles
+        .map((rf) => {
+          const parsed = window.NsipsParser.parsePrescriptionText(rf.text || '', {
+            id: rf.id,
+            fileName: rf.fileName,
+            receivedAt: rf.receivedAt,
+          });
+          if (!parsed) return null;
+          const analysis = window.ClinicalRules.analyzePrescription(parsed);
+          const wf = wfMap[parsed.id] || savedMap[parsed.id] || {
+            checkedDrugs: {},
+            selectedS: [],
+            selectedOP: [],
+            soapText: '',
+            status: '未監査',
+          };
+          return {
+            ...parsed,
+            badges: analysis.badges,
+            drugAlerts: analysis.drugAlerts,
+            workflow: wf,
+          };
+        })
+        .filter(Boolean);
+    }
+
+    const prevIds = new Set(state.prescriptions.map((p) => p.id));
+    let changed = incoming.length !== state.prescriptions.length;
+
+    if (notifyNew) {
+      for (const rx of incoming) {
+        if (!prevIds.has(rx.id)) {
+          upsertPrescription(rx, true);
+          changed = true;
+        } else {
+          const existing = state.prescriptions.find((p) => p.id === rx.id);
+          if (
+            existing &&
+            (JSON.stringify(existing.drugs) !== JSON.stringify(rx.drugs) ||
+              JSON.stringify(existing.workflow) !== JSON.stringify(rx.workflow))
+          ) {
+            upsertPrescription(rx, false);
+            changed = true;
+          }
+        }
+      }
+    } else {
+      state.prescriptions = sortPrescriptions(incoming);
+      if (!state.selectedId || !state.prescriptions.some((p) => p.id === state.selectedId)) {
+        state.selectedId = state.prescriptions[0]?.id || null;
+      }
+      changed = true;
+    }
+
+    if (changed) {
+      renderQueue();
+      renderDetail();
+    }
+  }
+
+  async function pollLiveServer(base, notifyNew) {
+    try {
+      const res = await fetch(`${base}/api/prescriptions`);
+      if (!res.ok) return;
+      const data = await res.json();
+      applyApiPayload(data, notifyNew);
+    } catch (_) {}
+  }
+
+  async function tryConnectLiveServer(customBase) {
+    if (typeof customBase === 'string') {
+      state.serverBase = customBase.trim();
+      localStorage.setItem(STORAGE_KEY_SERVER, state.serverBase);
+    }
+    const base = getApiBase();
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1800);
+      const res = await fetch(`${base}/api/health`, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('Health check failed');
+      const health = await res.json();
+      if (!health.ok) throw new Error('Invalid health');
+
+      const hostDisplay =
+        (health.localIps && health.localIps[0]) || window.location.host || 'localhost';
+      updateConnectionUi('live', 'LIVE', `${hostDisplay} | 監視中: ${health.nsipsDir}`);
+
+      if (health.sse === false) {
+        disconnectLive();
+        await pollLiveServer(base, false);
+        state.livePollTimer = setInterval(() => pollLiveServer(base, true), health.pollMs || 1500);
+      } else {
+        connectSse(base);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function connectSse(base) {
+    disconnectLive();
+    const es = new EventSource(`${base}/api/events`);
+    state.eventSource = es;
+
+    es.addEventListener('snapshot', (ev) => {
+      const data = JSON.parse(ev.data);
+      applyApiPayload(data, false);
+    });
+
+    es.addEventListener('rx_added', (ev) => {
+      const data = JSON.parse(ev.data);
+      if (data.prescription) {
+        upsertPrescription(data.prescription, true);
+        renderQueue();
+        renderDetail();
+      }
+    });
+
+    es.addEventListener('rx_updated', (ev) => {
+      const data = JSON.parse(ev.data);
+      if (data.prescription) {
+        upsertPrescription(data.prescription, false);
+        renderQueue();
+        if (state.selectedId === data.prescription.id) renderDetail();
+      }
+    });
+
+    es.addEventListener('state_updated', (ev) => {
+      const data = JSON.parse(ev.data);
+      const target = state.prescriptions.find((p) => p.id === data.id);
+      if (target && data.workflow) {
+        target.workflow = data.workflow;
+        renderQueue();
+        if (state.selectedId === data.id) renderDetail();
+      }
+    });
+
+    es.onerror = () => {
+      els.connectionLabel.textContent = '再接続中...';
+      els.connectionBadge.classList.add('is-offline');
+    };
+
+    es.onopen = () => {
+      els.connectionLabel.textContent = 'LIVE';
+      els.connectionBadge.classList.remove('is-offline', 'is-demo');
+    };
+  }
+
+  // Browser Direct Folder Watcher (File System Access API)
+  async function startBrowserFolderWatch() {
+    if (!window.showDirectoryPicker) {
+      showToast('このブラウザはフォルダ監視に非対応です（LANサーバーまたはファイル取込をご使用ください）');
+      return;
+    }
+    try {
+      const picked = await window.showDirectoryPicker({ mode: 'read' });
+      let targetDir = picked;
+      try {
+        targetDir = await picked.getDirectoryHandle('DATA');
+      } catch (_) {}
+
+      disconnectLive();
+      if (state.dirPollTimer) clearInterval(state.dirPollTimer);
+      state.dirHandle = targetDir;
+      state.dirSeenSignatures.clear();
+      state.prescriptions = [];
+      state.selectedId = null;
+
+      updateConnectionUi('browser-watch', 'フォルダ監視', `ローカル直結: ${picked.name}/${targetDir.name}`);
+      await scanBrowserDirectory(false);
+      state.dirPollTimer = setInterval(() => scanBrowserDirectory(true), 2000);
+      els.settingsModal.classList.remove('is-open');
+      showToast(`フォルダ「${picked.name}」のリアルタイム監視を開始しました`);
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        showToast('フォルダを選択できませんでした');
+      }
+    }
+  }
+
+  async function scanBrowserDirectory(notifyNew) {
+    if (!state.dirHandle) return;
+    const savedMap = loadLocalWorkflowMap();
+    let changed = false;
+
+    for await (const entry of state.dirHandle.values()) {
+      if (entry.kind !== 'file') continue;
+      if (!/\.(txt|csv|dat|nsips)$/i.test(entry.name) || entry.name.startsWith('.')) continue;
+
+      const file = await entry.getFile();
+      const sig = `${file.lastModified}:${file.size}`;
+      if (state.dirSeenSignatures.get(entry.name) === sig) continue;
+
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const text = window.NsipsParser.decodeBytes(buf);
+      const baseId = entry.name.replace(/\.[^.]+$/, '');
+      const parsed = window.NsipsParser.parsePrescriptionText(text, {
+        id: baseId,
+        fileName: entry.name,
+        receivedAt: new Date(file.lastModified).toISOString(),
+      });
+      if (!parsed) continue;
+
+      state.dirSeenSignatures.set(entry.name, sig);
+      const analysis = window.ClinicalRules.analyzePrescription(parsed);
+      const wf = savedMap[parsed.id] || {
+        checkedDrugs: {},
+        selectedS: [],
+        selectedOP: [],
+        soapText: '',
+        status: '未監査',
+      };
+      const enriched = {
+        ...parsed,
+        badges: analysis.badges,
+        drugAlerts: analysis.drugAlerts,
+        workflow: wf,
+      };
+      upsertPrescription(enriched, notifyNew);
+      changed = true;
+    }
+
+    if (changed) {
+      renderQueue();
+      renderDetail();
+    }
+  }
+
+  async function ingestManualFiles(fileList) {
+    const savedMap = loadLocalWorkflowMap();
+    let imported = 0;
+
+    for (const file of Array.from(fileList)) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const text = window.NsipsParser.decodeBytes(buf);
+
+      if (state.mode === 'live') {
+        const b64 = btoa(String.fromCharCode(...buf));
+        await fetch(`${getApiBase()}/api/upload-nsips`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: file.name, base64: b64 }),
+        });
+        imported++;
+        continue;
+      }
+
+      const baseId = file.name.replace(/\.[^.]+$/, '');
+      const parsed = window.NsipsParser.parsePrescriptionText(text, {
+        id: baseId,
+        fileName: file.name,
+        receivedAt: new Date(file.lastModified || Date.now()).toISOString(),
+      });
+      if (!parsed) continue;
+
+      const safeParsed =
+        state.privacyMode && isPublicOrigin()
+          ? window.ClinicalRules.anonymizePrescription(parsed)
+          : parsed;
+
+      const analysis = window.ClinicalRules.analyzePrescription(safeParsed);
+      const enriched = {
+        ...safeParsed,
+        badges: analysis.badges,
+        drugAlerts: analysis.drugAlerts,
+        workflow: savedMap[safeParsed.id] || {
+          checkedDrugs: {},
+          selectedS: [],
+          selectedOP: [],
+          soapText: '',
+          status: '未監査',
+        },
+      };
+      upsertPrescription(enriched, true);
+      state.selectedId = enriched.id;
+      imported++;
+    }
+
+    if (imported > 0) {
+      renderQueue();
+      renderDetail();
+      els.settingsModal.classList.remove('is-open');
+      showToast(
+        state.privacyMode
+          ? `${imported}件を匿名化して取り込みました（端末保存オフ）`
+          : `${imported}件のNSIPSデータを取り込みました`
+      );
+    } else {
+      showToast('有効なNSIPS/JAHISデータが見つかりませんでした');
+    }
+  }
+
+  async function simulateNewNsips() {
+    if (state.mode === 'live') {
+      try {
+        const res = await fetch(`${getApiBase()}/api/simulate`, { method: 'POST' });
+        if (res.ok) return;
+      } catch (_) {}
+    }
+
+    state.simSeq += 1;
+    const now = new Date();
+    const ymd = now.toISOString().slice(0, 10).replace(/-/g, '');
+    const hm = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+    const sampleCsv = [
+      `NSIPS1,1,${ymd},${hm}`,
+      `1,00008${state.simSeq},中村 陽子 (テスト新着),ナカムラ ヨウコ,2,19680915`,
+      `2,${state.simSeq},${ymd},${hm},あおば内科消化器クリニック,1310099,吉田 慎吾,内科`,
+      '3,1,内服,1日1回朝食後,14,日分',
+      '4,1,1,622219701,イグザレルト錠15mg,1,錠',
+      '3,2,内服,1日3回毎食後,14,日分',
+      '4,2,1,612320102,レバミピド錠100mg「サワイ」,3,錠',
+      '3,3,外用,1日1回就寝前 皮下注射,1,本',
+      '4,3,1,2492414G1,トルリシティ皮下注0.75mgアテオス,1,本',
+    ].join('\n');
+
+    const parsed = window.NsipsParser.parsePrescriptionText(sampleCsv, {
+      id: `sim_${ymd}_${state.simSeq}`,
+      fileName: `${ymd}${hm}_${state.simSeq}.txt`,
+      receivedAt: now.toISOString(),
+    });
+
+    if (parsed) {
+      const analysis = window.ClinicalRules.analyzePrescription(parsed);
+      const enriched = {
+        ...parsed,
+        badges: analysis.badges,
+        drugAlerts: analysis.drugAlerts,
+        workflow: {
+          checkedDrugs: {},
+          selectedS: [],
+          selectedOP: [],
+          soapText: '',
+          status: '未監査',
+        },
+      };
+      upsertPrescription(enriched, true);
+      state.selectedId = enriched.id;
+      renderQueue();
+      renderDetail();
+    }
+  }
+
+  function loadDemoMode() {
+    const labelSuffix = state.privacyMode ? '匿名化ON・端末保存オフ' : '歯車からLAN接続可能';
+    updateConnectionUi('demo', 'デモ稼働', `オフライン / デモモード (${labelSuffix})`);
+    const savedMap = loadLocalWorkflowMap();
+    const list = window.DemoNsipsData.getInitialList().map((rx) => ({
+      ...rx,
+      workflow: savedMap[rx.id] || rx.workflow,
+    }));
+    state.prescriptions = sortPrescriptions(list);
+    state.selectedId = state.prescriptions[0]?.id || null;
+    renderQueue();
+    renderDetail();
+  }
+
+  function bindEvents() {
+    els.searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderQueue();
+    });
+
+    els.dateFilter.addEventListener('change', (e) => {
+      state.dateFilter = e.target.value;
+      renderQueue();
+    });
+
+    els.allDatesBtn.addEventListener('click', () => {
+      state.dateFilter = '';
+      els.dateFilter.value = '';
+      renderQueue();
+    });
+
+    els.filterTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        els.filterTabs.forEach((t) => t.classList.remove('is-active'));
+        tab.classList.add('is-active');
+        state.filter = tab.getAttribute('data-filter');
+        renderQueue();
+      });
+    });
+
+    els.refreshBtn.addEventListener('click', async () => {
+      if (state.mode === 'live') {
+        await pollLiveServer(getApiBase(), true);
+        showToast('NSIPSフォルダを再スキャンしました');
+      } else if (state.mode === 'browser-watch') {
+        await scanBrowserDirectory(true);
+        showToast('フォルダを再スキャンしました');
+      } else {
+        showToast('デモデータを再表示しました');
+      }
+    });
+
+    els.mobileBackBtn.addEventListener('click', () => {
+      els.appShell.classList.remove('mobile-detail');
+    });
+
+    els.rawToggleBtn.addEventListener('click', () => {
+      state.showRaw = !state.showRaw;
+      els.rawToggleBtn.textContent = state.showRaw ? '生NSIPSを隠す' : '生NSIPSデータ';
+      renderDetail();
+    });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      els.soundToggleBtn.textContent = state.soundEnabled ? '🔔 通知音 ON' : '🔕 通知音 OFF';
+    });
+
+    els.privacyToggleBtn.addEventListener('click', () => {
+      if (state.privacyMode && isPublicOrigin()) {
+        const ok = window.confirm(
+          '公開サイト上です。実名表示に切り替えますか？（端末への保存は引き続きオフになります）'
+        );
+        if (!ok) return;
+      }
+      state.privacyMode = !state.privacyMode;
+      if (state.privacyMode) {
+        clearLocalWorkflowStorage();
+      }
+      for (const rx of state.prescriptions) {
+        if (!state.manualSoapOverrides.has(rx.id) && rx.workflow) {
+          rx.workflow.soapText = window.ClinicalRules.buildSoapDraft(
+            getDisplayRx(rx),
+            rx.workflow,
+            { privacyMode: state.privacyMode }
+          );
+        }
+      }
+      updatePrivacyUi();
+      renderQueue();
+      renderDetail();
+      showToast(
+        state.privacyMode
+          ? '匿名化モードON（氏名・IDをマスクし端末保存を停止しました）'
+          : '実名表示に切り替えました'
+      );
+    });
+
+    els.clearSessionBtn.addEventListener('click', () => {
+      clearLocalWorkflowStorage();
+      state.manualSoapOverrides.clear();
+      state.newlyAddedIds.clear();
+      if (state.mode === 'demo') {
+        loadDemoMode();
+      } else {
+        state.prescriptions = [];
+        state.selectedId = null;
+        renderQueue();
+        renderDetail();
+      }
+      showToast('表示データと端末保存履歴をすべて消去しました');
+    });
+
+    els.quickImportBtn.addEventListener('click', () => {
+      els.manualFileInput.click();
+    });
+
+    els.simulateBtn.addEventListener('click', simulateNewNsips);
+    els.copySoapBtn.addEventListener('click', copySoapToClipboard);
+    els.downloadJahisBtn.addEventListener('click', downloadCurrentJahisCsv);
+    els.sendSoapBtn.addEventListener('click', markPrescriptionSent);
+    els.batchCsvBtn.addEventListener('click', downloadBatchCsv);
+    els.ssdArchiveBtn.addEventListener('click', downloadSsdArchiveTxt);
+
+    // Modal
+    const openModal = () => {
+      els.serverUrlInput.value = state.serverBase;
+      els.nsipsDirInput.value = state.nsipsDir || '';
+      els.outboxDirInput.value = state.outboxDir || '';
+      els.ssdDirInput.value = state.ssdDir || '';
+      els.settingsModal.classList.add('is-open');
+    };
+    els.settingsBtn.addEventListener('click', openModal);
+    els.connectionBadge.addEventListener('click', openModal);
+    els.closeSettingsBtn.addEventListener('click', () => {
+      els.settingsModal.classList.remove('is-open');
+    });
+    els.settingsModal.addEventListener('click', (e) => {
+      if (e.target === els.settingsModal) {
+        els.settingsModal.classList.remove('is-open');
+      }
+    });
+
+    els.connectServerBtn.addEventListener('click', async () => {
+      const ok = await tryConnectLiveServer(els.serverUrlInput.value);
+      if (ok) {
+        els.settingsModal.classList.remove('is-open');
+        showToast('LANサーバーとLIVE接続しました');
+      } else {
+        showToast('サーバーに接続できません（URLと起動状態を確認してください）');
+      }
+    });
+
+    els.updateDirBtn.addEventListener('click', async () => {
+      const dir = els.nsipsDirInput.value.trim();
+      if (!dir) return;
+      try {
+        const res = await fetch(`${getApiBase()}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nsipsDir: dir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'フォルダ変更に失敗しました');
+          return;
+        }
+        state.nsipsDir = data.nsipsDir;
+        updateConnectionUi('live', 'LIVE', `${window.location.host} | 監視中: ${data.nsipsDir}`);
+        els.settingsModal.classList.remove('is-open');
+        showToast(`監視フォルダを変更しました (${data.count}件)`);
+      } catch (_) {
+        showToast('先にLANサーバーへ接続してください');
+      }
+    });
+
+    els.updateOutboxBtn.addEventListener('click', async () => {
+      const dir = els.outboxDirInput.value.trim();
+      if (!dir) return;
+      try {
+        const res = await fetch(`${getApiBase()}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ outboxDir: dir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || '出力先変更に失敗しました');
+          return;
+        }
+        state.outboxDir = data.outboxDir;
+        els.settingsModal.classList.remove('is-open');
+        showToast(`薬歴出力フォルダを変更しました: ${data.outboxDir}`);
+      } catch (_) {
+        showToast('先にLANサーバーへ接続してください');
+      }
+    });
+
+    els.updateSsdBtn.addEventListener('click', async () => {
+      const dir = els.ssdDirInput.value.trim();
+      try {
+        const res = await fetch(`${getApiBase()}/api/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ssdDir: dir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'SSD先変更に失敗しました');
+          return;
+        }
+        state.ssdDir = data.ssdDir || '';
+        els.settingsModal.classList.remove('is-open');
+        showToast(
+          state.ssdDir ? `外付けSSD保存先を設定しました: ${state.ssdDir}` : '外付けSSD保存を解除しました'
+        );
+      } catch (_) {
+        showToast('先にLANサーバーへ接続してください');
+      }
+    });
+
+    els.pickBrowserFolderBtn.addEventListener('click', startBrowserFolderWatch);
+
+    els.pickSsdFolderBtn.addEventListener('click', async () => {
+      if (!window.showDirectoryPicker) {
+        showToast('iPad Safari等は下の「📊 完了分まとめCSV保存」「💾 SSD保存用アーカイブ」をご利用ください');
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        state.ssdDirHandle = handle;
+        els.settingsModal.classList.remove('is-open');
+        showToast(`SSD/フォルダ「${handle.name}」を自動保存先に設定しました`);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast('保存フォルダを設定できませんでした');
+        }
+      }
+    });
+
+    els.manualFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        ingestManualFiles(e.target.files);
+        e.target.value = '';
+      }
+    });
+
+    // Drag and drop NSIPS files anywhere
+    document.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    document.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+        ingestManualFiles(e.dataTransfer.files);
+      }
+    });
+
+    if (isPublicOrigin()) {
+      window.addEventListener('pagehide', clearLocalWorkflowStorage);
+    }
+  }
+
+  async function init() {
+    if (state.privacyMode || isPublicOrigin()) {
+      clearLocalWorkflowStorage();
+    }
+    updatePrivacyUi();
+    bindEvents();
+    const connected = await tryConnectLiveServer();
+    if (!connected) {
+      loadDemoMode();
+    }
+  }
+
+  init();
+})();
+
+  </script>
+</body>
+</html>
