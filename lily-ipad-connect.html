@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="薬局レセコンのNSIPSデータをリアルタイム同期し、iPadで処方監査・ハイリスク薬アラート・SOAP薬歴作成をワンタップで行えるLily iPad コネクト。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lily iPad">
+  <meta name="description" content="薬局レセコンのNSIPSデータをリアルタイム同期し、iPadで処方監査・前回比較・音声入力・手書きメモ・SOAP薬歴作成を高速に行えるLily iPad コネクト。">
   <title>Lily iPad コネクト｜NSIPS リアルタイム処方監査・SOAP支援</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E💊%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,32 +18,98 @@
   --bg-canvas: #09101d;
   --bg-panel: #0f182a;
   --bg-elevated: #162238;
-  --bg-elevated-hover: #1b2b46;
+  --bg-elevated-hover: #1c2c47;
+  --bg-selected: #152b48;
   --bg-input: #0b1322;
   --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
+  --border-strong: rgba(148, 163, 184, 0.3);
   --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
+  --text-on-accent: #ffffff;
 
   --emerald: #10b981;
+  --emerald-strong: #059669;
   --emerald-dim: rgba(16, 185, 129, 0.14);
-  --emerald-border: rgba(16, 185, 129, 0.45);
+  --emerald-border: rgba(16, 185, 129, 0.42);
+  --emerald-text: #6ee7b7;
+  --emerald-text-bright: #34d399;
+
   --cyan: #38bdf8;
+  --cyan-strong: #0284c7;
   --cyan-dim: rgba(56, 189, 248, 0.14);
+  --cyan-border: rgba(56, 189, 248, 0.38);
+  --cyan-text: #7dd3fc;
+
   --danger: #f43f5e;
   --danger-dim: rgba(244, 63, 94, 0.16);
   --danger-border: rgba(244, 63, 94, 0.4);
+  --danger-text: #fda4af;
+
   --warning: #f59e0b;
-  --warning-dim: rgba(245, 158, 11, 0.16);
+  --warning-dim: rgba(245, 158, 11, 0.15);
   --warning-border: rgba(245, 158, 11, 0.38);
+  --warning-text: #fcd34d;
+
   --caution: #fb923c;
   --caution-dim: rgba(251, 146, 60, 0.15);
+  --caution-text: #fdba74;
+
+  --surface-shadow: 0 2px 10px rgba(2, 6, 23, 0.3);
+  --modal-overlay: rgba(2, 6, 23, 0.72);
+  --raw-text: #93c5fd;
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --font-sans: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f1f5f9;
+  --bg-panel: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-elevated-hover: #eef2f6;
+  --bg-selected: #e0f2fe;
+  --bg-input: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-on-accent: #ffffff;
+
+  --emerald: #059669;
+  --emerald-strong: #047857;
+  --emerald-dim: rgba(5, 150, 105, 0.1);
+  --emerald-border: rgba(5, 150, 105, 0.35);
+  --emerald-text: #065f46;
+  --emerald-text-bright: #047857;
+
+  --cyan: #0284c7;
+  --cyan-strong: #0369a1;
+  --cyan-dim: rgba(2, 132, 199, 0.1);
+  --cyan-border: rgba(2, 132, 199, 0.35);
+  --cyan-text: #0369a1;
+
+  --danger: #e11d48;
+  --danger-dim: rgba(225, 29, 72, 0.08);
+  --danger-border: rgba(225, 29, 72, 0.3);
+  --danger-text: #be123c;
+
+  --warning: #d97706;
+  --warning-dim: rgba(217, 119, 6, 0.1);
+  --warning-border: rgba(217, 119, 6, 0.32);
+  --warning-text: #b45309;
+
+  --caution: #ea580c;
+  --caution-dim: rgba(234, 88, 12, 0.1);
+  --caution-text: #c2410c;
+
+  --surface-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --modal-overlay: rgba(15, 23, 42, 0.45);
+  --raw-text: #0369a1;
 }
 
 *,
@@ -69,12 +138,27 @@ select {
   color: inherit;
 }
 
+button,
+.tap-chip,
+.queue-card,
+.drug-card {
+  touch-action: manipulation;
+}
+
 .app-shell {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 350px 1fr;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+}
+
+.app-shell.sidebar-collapsed {
+  grid-template-columns: 1fr;
+}
+
+.app-shell.sidebar-collapsed .sidebar {
+  display: none;
 }
 
 /* Sidebar */
@@ -87,7 +171,7 @@ select {
 }
 
 .sidebar-header {
-  padding: 16px 16px 12px;
+  padding: 14px 14px 12px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -106,46 +190,47 @@ select {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .brand-icon {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
   background: var(--emerald-dim);
   border: 1px solid var(--emerald-border);
   display: grid;
   place-items: center;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .live-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 30px;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   background: var(--emerald-dim);
-  color: #34d399;
+  color: var(--emerald-text-bright);
   border: 1px solid var(--emerald-border);
   cursor: pointer;
 }
 
 .live-pill.is-demo {
   background: var(--cyan-dim);
-  color: var(--cyan);
-  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--cyan-text);
+  border-color: var(--cyan-border);
 }
 
 .live-pill.is-offline {
   background: var(--warning-dim);
-  color: #fbbf24;
+  color: var(--warning-text);
   border-color: var(--warning-border);
 }
 
@@ -158,38 +243,40 @@ select {
 
 .controls-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 
 .date-input {
   flex: 1;
-  min-width: 0;
-  height: 38px;
+  min-width: 130px;
+  height: 40px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   font-size: 0.85rem;
   color: var(--text-primary);
+  color-scheme: inherit;
 }
 
 .icon-btn {
-  height: 38px;
-  min-width: 38px;
-  padding: 0 10px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 11px;
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .icon-btn:hover {
@@ -197,14 +284,18 @@ select {
   border-color: var(--border-strong);
 }
 
+.icon-btn:active {
+  transform: scale(0.98);
+}
+
 .search-input {
   width: 100%;
-  height: 38px;
+  height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
 }
 
 .search-input::placeholder {
@@ -218,21 +309,21 @@ select {
 }
 
 .filter-tab {
-  height: 34px;
+  min-height: 38px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background: var(--bg-input);
   color: var(--text-secondary);
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .filter-tab.is-active {
   background: var(--cyan-dim);
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--cyan-text);
+  border-color: var(--cyan-border);
 }
 
 .queue-list {
@@ -247,7 +338,7 @@ select {
 .queue-card {
   width: 100%;
   text-align: left;
-  padding: 12px 13px;
+  padding: 13px 14px;
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -255,7 +346,7 @@ select {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .queue-card:hover {
@@ -263,13 +354,17 @@ select {
   border-color: var(--border-strong);
 }
 
+.queue-card:active {
+  transform: scale(0.99);
+}
+
 .queue-card.is-selected {
-  background: #172a45;
+  background: var(--bg-selected);
   border-color: var(--cyan);
 }
 
 .queue-card.is-new {
-  animation: slideInCard 0.35s ease;
+  animation: slideInCard 0.3s ease;
 }
 
 @keyframes slideInCard {
@@ -314,41 +409,65 @@ select {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 6px;
-  font-size: 0.71rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .pill-status-pending {
   background: rgba(148, 163, 184, 0.14);
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .pill-status-checking {
   background: var(--cyan-dim);
-  color: #7dd3fc;
+  color: var(--cyan-text);
 }
 
 .pill-status-sent {
   background: var(--emerald-dim);
-  color: #34d399;
+  color: var(--emerald-text-bright);
 }
 
 .pill-danger {
   background: var(--danger-dim);
-  color: #fda4af;
+  color: var(--danger-text);
   border: 1px solid var(--danger-border);
 }
 
 .pill-warning {
   background: var(--warning-dim);
-  color: #fcd34d;
+  color: var(--warning-text);
   border: 1px solid var(--warning-border);
 }
 
 .pill-caution {
   background: var(--caution-dim);
-  color: #fdba74;
+  color: var(--caution-text);
+}
+
+.diff-pill-do {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.diff-pill-added {
+  background: var(--cyan-dim);
+  color: var(--cyan-text);
+  border: 1px solid var(--cyan-border);
+}
+
+.diff-pill-changed {
+  background: var(--warning-dim);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+}
+
+.diff-pill-removed {
+  background: var(--danger-dim);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
 }
 
 .queue-drugs-preview {
@@ -369,21 +488,22 @@ select {
 }
 
 .topbar {
-  padding: 10px 20px;
+  padding: 10px 18px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  flex: 1 1 220px;
 }
 
 .mobile-back-btn {
@@ -393,12 +513,12 @@ select {
 .endpoint-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   color: var(--text-secondary);
   max-width: 100%;
   overflow: hidden;
@@ -409,12 +529,12 @@ select {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .btn-secondary {
-  height: 36px;
+  min-height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
@@ -425,7 +545,10 @@ select {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
 }
 
 .btn-secondary:hover {
@@ -433,34 +556,50 @@ select {
   border-color: var(--border-strong);
 }
 
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
 .btn-secondary.is-privacy-on {
   background: var(--emerald-dim);
   border-color: var(--emerald-border);
-  color: #6ee7b7;
+  color: var(--emerald-text);
 }
 
 .btn-accent-soft {
-  height: 36px;
-  padding: 0 12px;
+  min-height: 40px;
+  padding: 0 13px;
   border-radius: var(--radius-sm);
   background: var(--cyan-dim);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #7dd3fc;
+  border: 1px solid var(--cyan-border);
+  color: var(--cyan-text);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.08s ease;
+}
+
+.btn-accent-soft:hover {
+  filter: brightness(1.06);
+}
+
+.btn-accent-soft:active {
+  transform: scale(0.98);
 }
 
 .detail-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 24px 28px;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 22px 28px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 /* Patient Header */
@@ -474,7 +613,7 @@ select {
 
 .patient-title-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
@@ -483,20 +622,34 @@ select {
 .patient-name-wrap {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .patient-name {
   margin: 0;
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
 }
 
 .patient-kana {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
+}
+
+.patient-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nav-pending-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 4px;
 }
 
 .patient-sub-row {
@@ -512,7 +665,8 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #cbd5e1;
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .status-banner {
@@ -521,21 +675,21 @@ select {
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   align-self: flex-start;
 }
 
 .status-banner.is-sent {
   background: var(--emerald-dim);
-  color: #34d399;
+  color: var(--emerald-text-bright);
   border: 1px solid var(--emerald-border);
 }
 
 .status-banner.is-checking {
   background: var(--cyan-dim);
-  color: #7dd3fc;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--cyan-text);
+  border: 1px solid var(--cyan-border);
 }
 
 .status-banner.is-pending {
@@ -544,12 +698,94 @@ select {
   border: 1px solid var(--border-subtle);
 }
 
+/* Previous Visit Comparison Card */
+.prev-compare-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 13px 16px;
+  box-shadow: var(--surface-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prev-compare-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.prev-compare-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.prev-compare-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.prev-compare-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.prev-drugs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prev-drug-tag {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.prev-soap-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.prev-plan-highlight {
+  background: var(--emerald-dim);
+  border: 1px solid var(--emerald-border);
+  color: var(--emerald-text);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
 /* Section Card */
 .section-card {
   background: var(--bg-panel);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
+  box-shadow: var(--surface-shadow);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -559,7 +795,14 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -577,11 +820,12 @@ select {
   height: 24px;
   border-radius: 6px;
   background: var(--cyan-dim);
-  color: #7dd3fc;
+  color: var(--cyan-text);
   display: grid;
   place-items: center;
   font-size: 0.82rem;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 /* Drug Grid */
@@ -601,7 +845,7 @@ select {
   border: 1px solid var(--border-subtle);
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
   min-height: 76px;
 }
 
@@ -609,8 +853,12 @@ select {
   background: var(--bg-elevated-hover);
 }
 
+.drug-card:active {
+  transform: scale(0.99);
+}
+
 .drug-card.is-checked {
-  background: rgba(16, 185, 129, 0.12);
+  background: var(--emerald-dim);
   border-color: var(--emerald-border);
 }
 
@@ -632,7 +880,7 @@ select {
 .drug-card.is-checked .drug-check {
   background: var(--emerald);
   border-color: var(--emerald);
-  color: #042f2e;
+  color: #ffffff;
 }
 
 .drug-body {
@@ -653,15 +901,15 @@ select {
 .drug-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .dose-badge {
   padding: 2px 8px;
   border-radius: 5px;
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: var(--cyan-dim);
+  color: var(--cyan-text);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -669,6 +917,212 @@ select {
 .usage-text {
   font-size: 0.82rem;
   color: var(--text-secondary);
+}
+
+.removed-drugs-callout {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--warning-dim);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
+  font-size: 0.83rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Segmented Toggle */
+.segmented-control {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.segment-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.segment-btn.is-active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+/* Voice Bar & Quick Phrases */
+.voice-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.voice-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-voice {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--emerald-strong);
+  border: 1px solid var(--emerald);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: transform 0.08s ease, background 0.15s ease;
+}
+
+.btn-voice:active {
+  transform: scale(0.98);
+}
+
+.btn-voice.is-recording {
+  background: var(--danger);
+  border-color: var(--danger);
+  animation: pulseRec 1.2s ease-in-out infinite;
+}
+
+@keyframes pulseRec {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.78; }
+}
+
+.voice-target-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.voice-target-btn {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.voice-target-btn.is-active {
+  background: var(--cyan-dim);
+  border-color: var(--cyan-border);
+  color: var(--cyan-text);
+}
+
+.voice-interim {
+  flex: 1 1 180px;
+  font-size: 0.82rem;
+  color: var(--cyan-text);
+  font-weight: 600;
+  min-height: 20px;
+}
+
+.quick-note-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.quick-note-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
+}
+
+.quick-note-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+}
+
+.quick-phrase-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.quick-phrase-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.quick-phrase-btn:hover {
+  border-color: var(--cyan-border);
+  color: var(--cyan-text);
+}
+
+/* Vitals Grid */
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vital-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vital-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.vital-input {
+  height: 40px;
+  width: 100%;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.86rem;
+}
+
+.vital-input:focus {
+  outline: none;
+  border-color: var(--cyan);
 }
 
 /* SOAP & Chips */
@@ -691,8 +1145,8 @@ select {
 }
 
 .tap-chip {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 40px;
+  padding: 6px 13px;
   border-radius: 999px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -711,7 +1165,91 @@ select {
 .tap-chip.is-selected {
   background: var(--emerald-dim);
   border-color: var(--emerald-border);
-  color: #6ee7b7;
+  color: var(--emerald-text);
+}
+
+/* Split SOAP Cards */
+.soap-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.soap-field-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.soap-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.soap-field-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.soap-letter-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.soap-letter-badge.is-s { background: #0284c7; }
+.soap-letter-badge.is-o { background: #475569; }
+.soap-letter-badge.is-a { background: #d97706; }
+.soap-letter-badge.is-p { background: #059669; }
+
+.soap-inline-mic {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.soap-inline-mic.is-recording {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.soap-section-textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.soap-section-textarea:focus {
+  outline: none;
+  border-color: var(--cyan);
 }
 
 .soap-editor-wrap {
@@ -722,13 +1260,13 @@ select {
 
 .soap-textarea {
   width: 100%;
-  min-height: 150px;
+  min-height: 168px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   line-height: 1.65;
   resize: vertical;
 }
@@ -736,6 +1274,86 @@ select {
 .soap-textarea:focus {
   outline: none;
   border-color: var(--cyan);
+}
+
+/* Handwriting Memo Pad (Apple Pencil) */
+.handwriting-panel {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.handwriting-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.handwriting-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ink-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ink-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  padding: 0;
+}
+
+.ink-dot.is-active {
+  border-color: var(--cyan);
+  transform: scale(1.12);
+}
+
+.hw-tool-btn {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hw-tool-btn.is-active {
+  background: var(--cyan-dim);
+  border-color: var(--cyan-border);
+  color: var(--cyan-text);
+}
+
+.handwriting-canvas-wrap {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #f8fafc;
+}
+
+.handwriting-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1000 / 340;
+  touch-action: none;
+  cursor: crosshair;
 }
 
 /* Raw NSIPS Drawer */
@@ -746,7 +1364,7 @@ select {
   padding: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.78rem;
-  color: #93c5fd;
+  color: var(--raw-text);
   white-space: pre-wrap;
   word-break: break-all;
   max-height: 200px;
@@ -755,29 +1373,42 @@ select {
 
 /* Bottom Bar */
 .bottom-bar {
-  padding: 12px 24px;
+  padding: 12px 22px calc(12px + env(safe-area-inset-bottom));
   background: var(--bg-panel);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
+.bottom-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bottom-bar-primary {
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+
 .btn-copy {
-  height: 44px;
-  padding: 0 18px;
+  min-height: 44px;
+  padding: 0 16px;
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .btn-copy:hover {
@@ -785,29 +1416,54 @@ select {
 }
 
 .btn-send {
-  flex: 1;
-  max-width: 340px;
-  height: 46px;
-  padding: 0 20px;
+  min-height: 46px;
+  padding: 0 18px;
   border-radius: var(--radius-md);
-  background: #059669;
-  border: 1px solid #10b981;
+  background: var(--emerald-strong);
+  border: 1px solid var(--emerald);
   color: #ffffff;
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 800;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  transition: background 0.15s ease, transform 0.1s ease;
+  gap: 6px;
+  white-space: nowrap;
+  transition: filter 0.15s ease, transform 0.08s ease;
 }
 
 .btn-send:hover {
-  background: #10b981;
+  filter: brightness(1.08);
 }
 
 .btn-send:active {
+  transform: scale(0.99);
+}
+
+.btn-send-next {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--radius-md);
+  background: var(--cyan-strong);
+  border: 1px solid var(--cyan);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: filter 0.15s ease, transform 0.08s ease;
+}
+
+.btn-send-next:hover {
+  filter: brightness(1.08);
+}
+
+.btn-send-next:active {
   transform: scale(0.99);
 }
 
@@ -815,7 +1471,7 @@ select {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 6, 23, 0.72);
+  background: var(--modal-overlay);
   display: none;
   align-items: center;
   justify-content: center;
@@ -829,7 +1485,7 @@ select {
 
 .modal-panel {
   width: 100%;
-  max-width: 560px;
+  max-width: 580px;
   max-height: 90vh;
   overflow-y: auto;
   background: var(--bg-panel);
@@ -838,7 +1494,7 @@ select {
   padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .modal-header {
@@ -849,7 +1505,7 @@ select {
 
 .modal-title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   font-weight: 800;
 }
 
@@ -865,7 +1521,7 @@ select {
 
 .modal-section h3 {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .modal-section p {
@@ -883,7 +1539,7 @@ select {
 .inline-form input {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  height: 40px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   background: var(--bg-input);
@@ -892,11 +1548,11 @@ select {
 }
 
 .btn-primary-sm {
-  height: 38px;
+  min-height: 40px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
-  background: #059669;
-  border: 1px solid #10b981;
+  background: var(--emerald-strong);
+  border: 1px solid var(--emerald);
   color: #fff;
   font-size: 0.84rem;
   font-weight: 700;
@@ -907,7 +1563,7 @@ select {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 76px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%) translateY(16px);
   padding: 10px 18px;
@@ -915,12 +1571,14 @@ select {
   background: #0f172a;
   border: 1px solid var(--emerald-border);
   color: #6ee7b7;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 60;
+  max-width: calc(100vw - 32px);
+  text-align: center;
 }
 
 .toast.is-visible {
@@ -934,7 +1592,18 @@ select {
   color: var(--text-secondary);
 }
 
-/* Responsive for portrait iPad / mobile */
+/* 10.9" iPad Landscape */
+@media (max-width: 1180px) {
+  .app-shell {
+    grid-template-columns: 310px 1fr;
+  }
+
+  .soap-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Portrait iPad / Mobile */
 @media (max-width: 900px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -952,16 +1621,40 @@ select {
     display: inline-flex;
   }
 
+  .sidebar-toggle-btn {
+    display: none;
+  }
+
   .drug-grid {
     grid-template-columns: 1fr;
   }
 
+  .vitals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .detail-scroll {
-    padding: 16px;
+    padding: 14px 14px 24px;
+  }
+
+  .topbar {
+    padding: 8px 12px;
   }
 
   .bottom-bar {
-    padding: 12px 16px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-bar-group {
+    width: 100%;
+  }
+
+  .bottom-bar-primary {
+    justify-content: stretch;
+  }
+
+  .bottom-bar-primary button {
+    flex: 1;
   }
 }
 
@@ -1013,12 +1706,14 @@ select {
       <header class="topbar">
         <div class="topbar-left">
           <button id="mobileBackBtn" type="button" class="icon-btn mobile-back-btn">← 一覧</button>
+          <button id="sidebarToggleBtn" type="button" class="icon-btn sidebar-toggle-btn" title="患者一覧パネルを開閉（集中モード）">☰ 一覧</button>
           <div id="endpointBadge" class="endpoint-badge">
             <span>📡</span>
             <span id="endpointText">ローカルLAN / デモ待機中</span>
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="themeToggleBtn" type="button" class="btn-secondary" title="明るい画面 / 暗い画面を切替">☀ ライト</button>
           <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
           <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
           <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
@@ -1033,9 +1728,14 @@ select {
       </div>
 
       <footer class="bottom-bar">
-        <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
-        <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
-        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
+        <div class="bottom-bar-group">
+          <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
+          <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
+        </div>
+        <div class="bottom-bar-group bottom-bar-primary">
+          <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
+          <button id="sendAndNextBtn" type="button" class="btn-send-next" title="保存・出力して次の未完了患者へ進む">🚀 送信して次へ ▶</button>
+        </div>
       </footer>
     </main>
   </div>
@@ -1058,18 +1758,18 @@ select {
       <div class="modal-section">
         <h3>1. 薬局内 LAN サーバー接続（iPad Safari 推奨）</h3>
         <p>
-          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要）または <code>node server.js</code> を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
+          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要・<code>C:\SIPS1</code>自動認識）または <code>start-pick-folder.bat</code>（共有フォルダ選択）を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
         </p>
         <div class="inline-form">
           <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:3000 または 空欄(同一ホスト)">
           <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
-          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\NSIPS)">
+          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\SIPS1 または \\ファーミーPC名\SIPS1)">
           <button id="updateDirBtn" type="button" class="btn-secondary">監視先変更</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
-          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\NSIPS\OUTBOX)">
+          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\SIPS1\OUTBOX)">
           <button id="updateOutboxBtn" type="button" class="btn-secondary">出力先変更</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
@@ -1166,33 +1866,78 @@ select {
     return fields;
   }
 
+  function toHalfWidth(str) {
+    return String(str || '')
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/．/g, '.')
+      .replace(/[－−―]/g, '-')
+      .replace(/　/g, ' ');
+  }
+
+  function parseNsipsFileNameMeta(fileName) {
+    if (!fileName) return {};
+    const base = String(fileName).replace(/^.*[\\/]/, '');
+    const m = base.match(/^\s*([A-Z])(\d{2})(\d{8})(\d{5})(\d*)/i);
+    if (!m) return {};
+    const prefix = m[1].toUpperCase();
+    let eventType = '';
+    if (prefix === 'A') eventType = '新規受付';
+    else if (prefix === 'B' || prefix === 'U') eventType = '修正/再送';
+    else if (prefix === 'C') eventType = '再出力';
+    else if (prefix === 'D') eventType = '取消';
+
+    const rxDate = normalizeDate(m[3]);
+    const trimmedSeq = m[4].replace(/^0+/, '');
+    const queueNumber = trimmedSeq || '0';
+    return {
+      prefix,
+      eventType,
+      rxDate,
+      queueNumber,
+    };
+  }
+
   function normalizeDate(raw) {
     if (!raw) return '';
-    const digits = String(raw).replace(/[^\d]/g, '');
+    const hw = toHalfWidth(raw).trim();
+    const digits = hw.replace(/[^\d]/g, '');
     if (digits.length === 8) {
       return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
     }
     if (digits.length === 7) {
       // Wareki fallback e.g. 5081221 -> Reiwa
-      return raw;
+      return hw;
     }
-    return raw;
+    return hw;
   }
 
   function normalizeTime(raw) {
     if (!raw) return '';
-    const digits = String(raw).replace(/[^\d]/g, '');
+    const hw = toHalfWidth(raw).trim();
+    const digits = hw.replace(/[^\d]/g, '');
     if (digits.length >= 4) {
       return `${digits.slice(0, 2)}:${digits.slice(2, 4)}`;
     }
-    return raw;
+    return hw;
   }
 
   function parseSex(raw) {
-    const v = String(raw || '').trim();
+    const v = toHalfWidth(raw).trim();
     if (v === '1' || v === 'M' || v === '男') return '男性';
     if (v === '2' || v === 'F' || v === '女') return '女性';
     return v || '';
+  }
+
+  function mapDosageClass(raw) {
+    const v = toHalfWidth(raw).trim();
+    if (v === '1') return '内服';
+    if (v === '2') return '頓服';
+    if (v === '3') return '外用';
+    if (v === '4') return '内滴';
+    if (v === '5') return '注射';
+    if (v === '6') return '医療材料';
+    if (v === '9') return 'その他';
+    return v || '内服';
   }
 
   function calcAgeCategory(birthDateStr) {
@@ -1275,15 +2020,16 @@ select {
   }
 
   function parseNsipsRows(rows, rawLines, fileMeta) {
+    const fnMeta = parseNsipsFileNameMeta(fileMeta.fileName);
     const rx = {
       id: fileMeta.id || fileMeta.fileName || `rx_${Date.now()}`,
       sourceFile: fileMeta.fileName || 'manual-import.csv',
       receivedAt: fileMeta.receivedAt || new Date().toISOString(),
       format: 'NSIPS',
-      eventType: '新規/更新',
-      queueNumber: fileMeta.queueNumber || '',
+      eventType: fnMeta.eventType || '新規/更新',
+      queueNumber: fileMeta.queueNumber || fnMeta.queueNumber || '',
       receptionTime: '',
-      rxDate: '',
+      rxDate: fnMeta.rxDate || '',
       patient: {
         id: '',
         name: '',
@@ -1305,15 +2051,23 @@ select {
     };
 
     const rpMap = new Map();
+    const CLINIC_RE = /病院|クリニック|医院|診療所|センター|メディカル|医療法人|内科|外科|小児科|皮膚科|眼科|耳鼻|整形|歯科|産婦人科|精神科|循環器|消化器|呼吸器|泌尿器|脳神経|薬局/;
+    const NON_CLINIC_RE = /^(社保|国保|後期|生保|労災|自費|本人|家族|前期|高齢|入院|外来|新規|更新|男|女)$/;
+    const USAGE_RE = /日|回|食|朝|昼|夕|就寝|寝|頓|塗|点眼|点鼻|貼|吸入|週|隔日|必要|痛|熱|外用|随時|起床|うがい|毎/;
+    const UNIT_RE = /^(錠|ｶﾌﾟｾﾙ|カプセル|包|袋|本|枚|個|缶|瓶|筒|キット|シート|滴|g|ｇ|mg|ｍｇ|mL|ｍｌ|ml|μg|単位|％|%|回|管|V|A|P)$/i;
+    const HAS_JP_RE = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/;
+    const HAS_KANJI_OR_KANA_FULL_RE = /[\u3040-\u309F\u30A1-\u30FA\u4E00-\u9FFF]/;
+    const PURE_KATA_RE = /^[\u30A0-\u30FF\uFF66-\uFF9F\s・ー]+$/;
 
     for (const cols of rows) {
       const recType = (cols[0] || '').trim().toUpperCase();
 
       if (recType === '0' || recType.startsWith('NSIPS')) {
         rx.format = cols[0] || 'NSIPS';
-        if (cols[1]) rx.eventType = mapEventCode(cols[1]);
-        if (cols[2]) rx.rxDate = normalizeDate(cols[2]);
-        if (cols[3]) rx.receptionTime = normalizeTime(cols[3]);
+        if (cols[1] && !fnMeta.eventType) rx.eventType = mapEventCode(cols[1]);
+        else if (cols[1] && /^(1|2|3|NEW|UPD|DEL)$/i.test(cols[1])) rx.eventType = mapEventCode(cols[1]);
+        if (cols[2]) rx.rxDate = normalizeDate(cols[2]) || rx.rxDate;
+        if (cols[3]) rx.receptionTime = normalizeTime(cols[3]) || rx.receptionTime;
       } else if (recType === '1' || recType === 'PT') {
         // 1, patientId, name, kana, sex, birthDate, zip/phone...
         rx.patient.id = cols[1] || rx.patient.id;
@@ -1323,52 +2077,306 @@ select {
         rx.patient.birthDate = normalizeDate(cols[5]);
         rx.patient.ageCategory = calcAgeCategory(rx.patient.birthDate);
       } else if (recType === '2' || recType === 'HD') {
-        // 2, rxNo, rxDate, rxTime, clinicName, clinicCode, doctorName, dept
-        rx.queueNumber = cols[1] || rx.queueNumber;
-        rx.rxDate = normalizeDate(cols[2]) || rx.rxDate;
-        rx.receptionTime = normalizeTime(cols[3]) || rx.receptionTime;
-        rx.clinic.name = cols[4] || rx.clinic.name;
-        rx.clinic.code = cols[5] || rx.clinic.code;
-        rx.clinic.doctor = cols[6] || rx.clinic.doctor;
-        rx.clinic.department = cols[7] || rx.clinic.department;
+        if (cols.length <= 10) {
+          // Simplified NSIPS: 2, rxNo, rxDate, rxTime, clinicName, clinicCode, doctorName, dept
+          rx.queueNumber = cols[1] || rx.queueNumber;
+          rx.rxDate = normalizeDate(cols[2]) || rx.rxDate;
+          rx.receptionTime = normalizeTime(cols[3]) || rx.receptionTime;
+          rx.clinic.name = cols[4] || rx.clinic.name;
+          rx.clinic.code = cols[5] || rx.clinic.code;
+          rx.clinic.doctor = cols[6] || rx.clinic.doctor;
+          rx.clinic.department = cols[7] || rx.clinic.department;
+        } else {
+          // Official NSIPS Ver.1.04 (15-35+ columns)
+          const c2 = toHalfWidth(cols[2] || '').trim();
+          const c1 = toHalfWidth(cols[1] || '').trim();
+          if (c2 && /^\d{1,7}$/.test(c2) && !/^20\d{6}$/.test(c2)) {
+            rx.queueNumber = c2.replace(/^0+/, '') || '0';
+          } else if (c1 && /^\d{1,7}$/.test(c1) && !/^20\d{6}$/.test(c1)) {
+            rx.queueNumber = c1.replace(/^0+/, '') || '0';
+          }
+
+          let dateIdx = -1;
+          for (let i = 1; i < Math.min(cols.length, 11); i++) {
+            const v = toHalfWidth(cols[i] || '').replace(/[^\d]/g, '');
+            if (/^20\d{6}$/.test(v)) {
+              rx.rxDate = normalizeDate(v);
+              dateIdx = i;
+              break;
+            }
+          }
+
+          for (let i = 1; i < Math.min(cols.length, 13); i++) {
+            if (i === dateIdx) continue;
+            const rawV = toHalfWidth(cols[i] || '').trim();
+            if (rawV === rx.patient.id || rawV === rx.queueNumber) continue;
+            if (/^(?:[01]\d|2[0-3]):?[0-5]\d(?::?[0-5]\d)?$/.test(rawV) && rawV.replace(/:/g, '').length >= 4 && rawV.replace(/:/g, '').length <= 6) {
+              rx.receptionTime = normalizeTime(rawV);
+              break;
+            }
+          }
+
+          // Clinic name
+          let clinicIdx = -1;
+          for (let i = 6; i < Math.min(cols.length, 29); i++) {
+            const v = (cols[i] || '').trim();
+            if (v && CLINIC_RE.test(v)) {
+              rx.clinic.name = v;
+              clinicIdx = i;
+              break;
+            }
+          }
+          if (!rx.clinic.name) {
+            for (let i = 10; i < Math.min(cols.length, 25); i++) {
+              const v = (cols[i] || '').trim();
+              if (v && v.length >= 2 && HAS_KANJI_OR_KANA_FULL_RE.test(v) && !NON_CLINIC_RE.test(v) && !/^\d+$/.test(toHalfWidth(v))) {
+                rx.clinic.name = v;
+                clinicIdx = i;
+                break;
+              }
+            }
+          }
+
+          // Clinic code near clinic name
+          for (let i = 6; i < Math.min(cols.length, 23); i++) {
+            const v = toHalfWidth(cols[i] || '').trim();
+            if (/^\d{7,10}$/.test(v)) {
+              rx.clinic.code = v;
+              break;
+            }
+          }
+
+          // Department & Doctor after clinic name
+          const scanStart = clinicIdx >= 0 ? clinicIdx + 1 : 12;
+          for (let i = scanStart; i < Math.min(cols.length, scanStart + 7); i++) {
+            const v = (cols[i] || '').trim();
+            if (!v) continue;
+            if (!rx.clinic.department && /科$/.test(v) && v.length <= 15) {
+              rx.clinic.department = v;
+              continue;
+            }
+            if (
+              !rx.clinic.doctor &&
+              v.length >= 2 &&
+              v.length <= 12 &&
+              HAS_KANJI_OR_KANA_FULL_RE.test(v) &&
+              !PURE_KATA_RE.test(v) &&
+              !/科$/.test(v) &&
+              !/^\d+$/.test(toHalfWidth(v)) &&
+              !/^20\d{6}$/.test(toHalfWidth(v).replace(/[^\d]/g, '')) &&
+              !NON_CLINIC_RE.test(v) &&
+              !CLINIC_RE.test(v)
+            ) {
+              rx.clinic.doctor = v;
+            }
+          }
+        }
       } else if (recType === '3' || recType === 'RP') {
-        // 3, rpNo, dosageClass, usageText, daysOrTimes, unitText
         const rpNo = cols[1] || String(rx.rps.length + 1);
-        const rp = {
-          rpNo,
-          dosageClass: cols[2] || '内服',
-          usage: cols[3] || '',
-          days: cols[4] || '',
-          daysUnit: cols[5] || (cols[2] === '頓服' ? '回分' : '日分'),
-        };
-        rpMap.set(rpNo, rp);
-        rx.rps.push(rp);
+        const dosageClass = mapDosageClass(cols[2]);
+        if (cols.length <= 7) {
+          // Simplified NSIPS: 3, rpNo, dosageClass, usageText, daysOrTimes, unitText
+          const rp = {
+            rpNo,
+            dosageClass,
+            usage: cols[3] || '',
+            days: cols[4] || '',
+            daysUnit: cols[5] || (dosageClass === '頓服' ? '回分' : '日分'),
+          };
+          rpMap.set(rpNo, rp);
+          rx.rps.push(rp);
+        } else {
+          // Official NSIPS Ver.1.04
+          let usage = '';
+          let usageIdx = -1;
+          for (let i = 3; i < Math.min(cols.length, 11); i++) {
+            const v = (cols[i] || '').trim();
+            if (v && USAGE_RE.test(v) && HAS_JP_RE.test(v)) {
+              usage = v;
+              usageIdx = i;
+              break;
+            }
+          }
+          if (!usage) {
+            const c4 = (cols[4] || '').trim();
+            if (c4 && HAS_JP_RE.test(c4) && !/^\d+$/.test(toHalfWidth(c4))) {
+              usage = c4;
+              usageIdx = 4;
+            } else {
+              for (let i = 3; i < Math.min(cols.length, 11); i++) {
+                const v = (cols[i] || '').trim();
+                if (v && HAS_JP_RE.test(v) && !/^\d+$/.test(toHalfWidth(v))) {
+                  usage = v;
+                  usageIdx = i;
+                  break;
+                }
+              }
+            }
+          }
+
+          let days = '';
+          let daysUnit = '';
+          const startDays = usageIdx >= 0 ? Math.max(usageIdx + 1, 5) : 5;
+          for (let i = startDays; i < Math.min(cols.length, 10); i++) {
+            const v = toHalfWidth(cols[i] || '').trim();
+            if (/^\d{1,3}$/.test(v)) {
+              const n = Number(v);
+              if (n >= 1 && n <= 365) {
+                days = String(n);
+                const nextV = (cols[i + 1] || '').trim();
+                if (nextV && /^(日分|回分|週分|個|本|枚|袋|包)$/.test(nextV)) {
+                  daysUnit = nextV;
+                }
+                break;
+              }
+            }
+          }
+          if (!days) {
+            const c4 = toHalfWidth(cols[4] || '').trim();
+            if (/^\d{1,3}$/.test(c4)) {
+              const n = Number(c4);
+              if (n >= 1 && n <= 365) days = String(n);
+            }
+          }
+          if (!daysUnit) {
+            if (dosageClass === '頓服') daysUnit = '回分';
+            else if (dosageClass === '外用' || dosageClass === '注射') daysUnit = '個/本';
+            else daysUnit = '日分';
+          }
+
+          const rp = {
+            rpNo,
+            dosageClass,
+            usage,
+            days,
+            daysUnit,
+          };
+          rpMap.set(rpNo, rp);
+          rx.rps.push(rp);
+        }
       } else if (recType === '4' || recType === 'DR') {
-        // 4, rpNo, seq, drugCode, drugName, dose, unit, genericNote, comment
         const rpNo = cols[1] || '1';
         const rp = rpMap.get(rpNo) || {};
-        const drugName = cols[4] || cols[3] || '不明薬品';
-        const dose = cols[5] || '';
-        const unit = cols[6] || '';
-        const usage = rp.usage || cols[7] || '';
-        const days = rp.days ? `${rp.days}${rp.daysUnit || '日分'}` : cols[8] || '';
 
-        rx.drugs.push({
-          id: `${rx.id}_d_${rx.drugs.length + 1}`,
-          rpNo,
-          seq: cols[2] || String(rx.drugs.length + 1),
-          code: cols[3] || '',
-          name: drugName,
-          doseText: `${dose}${unit}`.trim(),
-          dose,
-          unit,
-          dosageClass: rp.dosageClass || '内服',
-          usageText: usage,
-          daysText: days,
-          note: cols[8] || cols[7] || '',
-        });
-      } else if (recType === '5' || recType === 'NT' || recType === 'CM') {
-        const noteText = cols.slice(1).filter(Boolean).join(' ');
+        if (cols.length <= 9) {
+          // Simplified NSIPS: 4, rpNo, seq, drugCode, drugName, dose, unit, genericNote, comment
+          const drugName = cols[4] || cols[3] || '不明薬品';
+          const dose = cols[5] || '';
+          const unit = cols[6] || '';
+          const usage = rp.usage || cols[7] || '';
+          const days = rp.days ? `${rp.days}${rp.daysUnit || '日分'}` : cols[8] || '';
+
+          rx.drugs.push({
+            id: `${rx.id}_d_${rx.drugs.length + 1}`,
+            rpNo,
+            seq: cols[2] || String(rx.drugs.length + 1),
+            code: cols[3] || '',
+            name: drugName,
+            doseText: `${dose}${unit}`.trim(),
+            dose,
+            unit,
+            dosageClass: rp.dosageClass || '内服',
+            usageText: usage,
+            daysText: days,
+            note: cols[8] || cols[7] || '',
+          });
+        } else {
+          // Official NSIPS Ver.1.04 (up to 25+ columns)
+          let code = '';
+          for (let i = 3; i < Math.min(cols.length, 9); i++) {
+            const v = toHalfWidth(cols[i] || '').trim();
+            if (/^[0-9A-Z]{7,14}$/i.test(v)) {
+              code = v;
+              break;
+            }
+          }
+
+          let drugName = '';
+          for (let i = 4; i < Math.min(cols.length, 13); i++) {
+            const v = (cols[i] || '').trim();
+            if (v.length >= 2 && HAS_KANJI_OR_KANA_FULL_RE.test(v)) {
+              drugName = v;
+              break;
+            }
+          }
+          if (!drugName) {
+            for (let i = 4; i < Math.min(cols.length, 13); i++) {
+              const v = (cols[i] || '').trim();
+              if (v.length >= 2 && !/^[0-9A-Z]{7,14}$/i.test(toHalfWidth(v))) {
+                drugName = v;
+                break;
+              }
+            }
+          }
+          if (!drugName) drugName = code || '不明薬品';
+
+          // Official Item 17 (cols[16], 服用量) & Item 19 (cols[18], 服用単位)
+          let dose = '';
+          let unit = '';
+          const c16 = toHalfWidth(cols[16] || '').trim();
+          const c18 = (cols[18] || '').trim();
+          if (c16 && /^\d+(?:\.\d+)?$/.test(c16) && Number(c16) > 0 && c18 && UNIT_RE.test(c18)) {
+            dose = c16;
+            unit = c18;
+          } else {
+            const c15 = toHalfWidth(cols[15] || '').trim();
+            const c17 = (cols[17] || '').trim();
+            if (c15 && /^\d+(?:\.\d+)?$/.test(c15) && Number(c15) > 0 && c17 && UNIT_RE.test(c17)) {
+              dose = c15;
+              unit = c17;
+            } else {
+              for (let i = 5; i < Math.min(cols.length, 20); i++) {
+                const v = toHalfWidth(cols[i] || '').trim();
+                if (/^\d+(?:\.\d+)?$/.test(v) && Number(v) > 0) {
+                  const u1 = (cols[i + 1] || '').trim();
+                  const u2 = (cols[i + 2] || '').trim();
+                  if (u1 && UNIT_RE.test(u1)) {
+                    dose = v;
+                    unit = u1;
+                    break;
+                  }
+                  if (u2 && UNIT_RE.test(u2)) {
+                    dose = v;
+                    unit = u2;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+
+          const oneDoseFlag = toHalfWidth(cols[19] || '').trim();
+          const oneDosePackage = oneDoseFlag === '1' || oneDoseFlag === '2';
+          const days = rp.days ? `${rp.days}${rp.daysUnit || '日分'}` : '';
+
+          rx.drugs.push({
+            id: `${rx.id}_d_${rx.drugs.length + 1}`,
+            rpNo,
+            seq: cols[2] || String(rx.drugs.length + 1),
+            code,
+            name: drugName,
+            doseText: `${dose}${unit}`.trim(),
+            dose,
+            unit,
+            dosageClass: rp.dosageClass || '内服',
+            usageText: rp.usage || '',
+            daysText: days,
+            oneDosePackage,
+            note: oneDosePackage ? '一包化' : '',
+          });
+        }
+      } else if (
+        recType === '5' ||
+        recType === '6' ||
+        recType === '7' ||
+        recType === 'NT' ||
+        recType === 'CM'
+      ) {
+        const noteText = cols
+          .slice(1)
+          .map((s) => s.trim())
+          .filter((s) => s && !/^\d+$/.test(toHalfWidth(s)))
+          .join(' ');
         if (noteText) rx.notes.push(noteText);
       }
     }
@@ -1500,6 +2508,7 @@ select {
     decodeBytes,
     parseCsvLine,
     parseIndexFile,
+    parseNsipsFileNameMeta,
     parsePrescriptionText,
     normalizeDate,
     normalizeTime,
@@ -1680,6 +2689,284 @@ select {
     },
   ];
 
+  const QUICK_VOICE_PHRASES = [
+    { id: 'qp_no_left', label: '残薬なし', section: 'S', text: '残薬なし。' },
+    { id: 'qp_bp_stable', label: '血圧安定', section: 'S', text: '血圧は安定している。' },
+    { id: 'qp_no_hypo', label: '低血糖症状なし', section: 'S', text: '低血糖症状の訴えなし。' },
+    { id: 'qp_no_bleed', label: '出血症状なし', section: 'S', text: '異常出血の症状なし。' },
+    { id: 'qp_no_ade', label: '副作用の訴えなし', section: 'S', text: '副作用の訴えなし。' },
+    { id: 'qp_inhaler', label: '吸入手技・うがい確認済', section: 'O', text: '吸入手技・うがい実施を確認済。' },
+    { id: 'qp_notebook', label: 'お薬手帳へ記載済', section: 'P', text: 'お薬手帳へ記載・貼付済。' },
+    { id: 'qp_doubt', label: '医師へ疑義照会済', section: 'A', text: '処方内容について処方医へ疑義照会済。' },
+    { id: 'qp_next', label: '次回経過確認予定', section: 'P', text: '次回：症状経過とアドヒアランスを確認予定。' },
+  ];
+
+  const S_PLACEHOLDER = '体調確認中（様子・訴えチップをタップして追記）';
+  const P_PLACEHOLDER = '各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。';
+
+  function normalizeVoiceTranscript(rawText) {
+    let s = String(rawText || '').trim();
+    if (!s) return '';
+    s = s
+      .replace(/句点/g, '。')
+      .replace(/読点/g, '、')
+      .replace(/改行/g, '\n');
+    // Remove spurious spaces inserted between Japanese characters by Web Speech API
+    s = s.replace(
+      /([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])\s+([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])/g,
+      '$1$2'
+    );
+    // Repeat once for adjacent single-char kana gaps
+    s = s.replace(
+      /([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])\s+([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])/g,
+      '$1$2'
+    );
+    return s.trim();
+  }
+
+  function parseSoapSections(soapText) {
+    const out = { S: '', O: '', A: '', P: '' };
+    const text = String(soapText || '').replace(/\r\n/g, '\n');
+    const regex = /【([SOAP])】/g;
+    const matches = [];
+    let m;
+    while ((m = regex.exec(text)) !== null) {
+      matches.push({ key: m[1], start: m.index, contentStart: regex.lastIndex });
+    }
+    if (matches.length === 0) {
+      out.S = text.trim();
+      return out;
+    }
+    for (let i = 0; i < matches.length; i++) {
+      const curr = matches[i];
+      const next = matches[i + 1];
+      const raw = text.slice(curr.contentStart, next ? next.start : text.length).trim();
+      out[curr.key] = out[curr.key] ? `${out[curr.key]}\n${raw}` : raw;
+    }
+    return out;
+  }
+
+  function formatSoapSections(sections) {
+    const s = sections || {};
+    return [
+      `【S】${String(s.S || '').trim()}`,
+      `【O】${String(s.O || '').trim()}`,
+      `【A】${String(s.A || '').trim()}`,
+      `【P】${String(s.P || '').trim()}`,
+    ].join('\n');
+  }
+
+  function insertTextIntoSoapSection(soapText, sectionKey, addition) {
+    const key = ['S', 'O', 'A', 'P'].includes(sectionKey) ? sectionKey : 'S';
+    const cleanAdd = String(addition || '').trim();
+    if (!cleanAdd) return String(soapText || '');
+    const sections = parseSoapSections(soapText);
+    const current = (sections[key] || '').trim();
+    if (
+      !current ||
+      (key === 'S' && current === S_PLACEHOLDER) ||
+      (key === 'P' && current === P_PLACEHOLDER)
+    ) {
+      sections[key] = cleanAdd;
+    } else {
+      sections[key] = `${current} ${cleanAdd}`;
+    }
+    return formatSoapSections(sections);
+  }
+
+  function toHalfWidthAscii(str) {
+    return String(str || '')
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/．/g, '.')
+      .replace(/％/g, '%')
+      .replace(/μ/g, 'u');
+  }
+
+  function normalizeDrugName(name) {
+    return toHalfWidthAscii(name)
+      .replace(/「[^」]*」/g, '')
+      .replace(/\([^)]*\)|（[^）]*）/g, '')
+      .replace(/[\s　]+/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function baseIngredientKey(name) {
+    return normalizeDrugName(name)
+      .replace(/\d+(?:\.\d+)?(?:mg|g|ml|l|ug|μg|%|単位|噴霧用|国際単位)/gi, '')
+      .replace(/(?:od錠|徐放錠|腸溶錠|糖衣錠|素錠|錠|カプセル|散|細粒|顆粒|ドライシロップ|シロップ|液|軟膏|クリーム|ゲル|テープ|パップ|点眼液|点鼻液|点耳液|配合|注|皮下注|ミリオペン|アテオス|フレックスペン|bs)+$/gi, '')
+      .replace(/\d+$/g, '')
+      .trim();
+  }
+
+  function extractStrengthLabel(name) {
+    const hw = toHalfWidthAscii(name);
+    const m = hw.match(/\d+(?:\.\d+)?\s*(?:mg|g|mL|ml|μg|ug|%|単位)/i);
+    return m ? m[0].replace(/\s+/g, '') : '';
+  }
+
+  function comparePrescriptions(currentRx, previousRx) {
+    if (!currentRx || !previousRx) return null;
+    const prevDrugs = (previousRx.drugs || []).slice();
+    const matchedPrevIndices = new Set();
+    const drugStatuses = {};
+    let doCount = 0;
+    let addedCount = 0;
+    let changedCount = 0;
+
+    for (const curr of currentRx.drugs || []) {
+      let matchIdx = -1;
+      let matchKind = 'exact';
+
+      const currNorm = normalizeDrugName(curr.name);
+      const currCode = String(curr.code || '').trim();
+
+      // Pass 1: exact drug code or normalized drug name
+      for (let i = 0; i < prevDrugs.length; i++) {
+        if (matchedPrevIndices.has(i)) continue;
+        const prev = prevDrugs[i];
+        const prevCode = String(prev.code || '').trim();
+        const prevNorm = normalizeDrugName(prev.name);
+        if ((currCode && prevCode && currCode === prevCode) || (currNorm && currNorm === prevNorm)) {
+          matchIdx = i;
+          matchKind = 'exact';
+          break;
+        }
+      }
+
+      // Pass 2: base ingredient key (strength/spec change)
+      if (matchIdx < 0) {
+        const currBase = baseIngredientKey(curr.name);
+        if (currBase && currBase.length >= 2) {
+          for (let i = 0; i < prevDrugs.length; i++) {
+            if (matchedPrevIndices.has(i)) continue;
+            const prevBase = baseIngredientKey(prevDrugs[i].name);
+            if (prevBase && prevBase === currBase) {
+              matchIdx = i;
+              matchKind = 'ingredient';
+              break;
+            }
+          }
+        }
+      }
+
+      if (matchIdx < 0) {
+        drugStatuses[curr.id] = { status: 'added', label: '新規', details: [] };
+        addedCount++;
+        continue;
+      }
+
+      matchedPrevIndices.add(matchIdx);
+      const prev = prevDrugs[matchIdx];
+      const details = [];
+
+      if (matchKind === 'ingredient') {
+        const prevStr = extractStrengthLabel(prev.name);
+        const currStr = extractStrengthLabel(curr.name);
+        if (prevStr && currStr && prevStr !== currStr) {
+          details.push(`規格: ${prevStr}→${currStr}`);
+        } else if (normalizeDrugName(prev.name) !== currNorm) {
+          details.push(`規格変更`);
+        }
+      }
+
+      const prevDose = String(prev.doseText || '').replace(/\s+/g, '');
+      const currDose = String(curr.doseText || '').replace(/\s+/g, '');
+      if (prevDose && currDose && prevDose !== currDose) {
+        details.push(`用量: ${prev.doseText}→${curr.doseText}`);
+      }
+
+      const prevDays = String(prev.daysText || '').replace(/\s+/g, '');
+      const currDays = String(curr.daysText || '').replace(/\s+/g, '');
+      if (prevDays && currDays && prevDays !== currDays) {
+        details.push(`日数: ${prev.daysText}→${curr.daysText}`);
+      }
+
+      const prevUsage = String(prev.usageText || '').replace(/[\s　]+/g, '');
+      const currUsage = String(curr.usageText || '').replace(/[\s　]+/g, '');
+      if (prevUsage && currUsage && prevUsage !== currUsage) {
+        details.push('用法変更');
+      }
+
+      if (details.length > 0) {
+        drugStatuses[curr.id] = {
+          status: 'changed',
+          label: `変更(${details.join('・')})`,
+          details,
+          previousDrug: prev,
+        };
+        changedCount++;
+      } else {
+        drugStatuses[curr.id] = {
+          status: 'do',
+          label: 'Do',
+          details: [],
+          previousDrug: prev,
+        };
+        doCount++;
+      }
+    }
+
+    const removedDrugs = prevDrugs.filter((_, idx) => !matchedPrevIndices.has(idx));
+    const isDoPrescription = addedCount === 0 && changedCount === 0 && removedDrugs.length === 0;
+    let summaryLabel = '完全Do処方（変更なし）';
+    if (!isDoPrescription) {
+      const parts = [];
+      if (addedCount > 0) parts.push(`新規${addedCount}`);
+      if (changedCount > 0) parts.push(`変更${changedCount}`);
+      if (removedDrugs.length > 0) parts.push(`中止${removedDrugs.length}`);
+      summaryLabel = `変更あり（${parts.join('・')}）`;
+    }
+
+    return {
+      previousRx,
+      drugStatuses,
+      removedDrugs,
+      isDoPrescription,
+      doCount,
+      addedCount,
+      changedCount,
+      summaryLabel,
+    };
+  }
+
+  function findPreviousPrescription(currentRx, allPrescriptions) {
+    if (!currentRx) return null;
+    const currKey = `${currentRx.rxDate || ''} ${currentRx.receptionTime || ''} ${currentRx.receivedAt || ''}`;
+    const currPid = String(currentRx.patient?.id || '').trim();
+    const isMaskedPid = currPid.includes('*');
+    const currName = String(currentRx.patient?.name || '').replace(/[\s　]+/g, '').trim();
+    const isMaskedName = currName.includes('○');
+
+    const candidates = (allPrescriptions || []).filter((rx) => {
+      if (!rx || rx.id === currentRx.id) return false;
+      if (rx.eventType === '取消') return false;
+      const rxKey = `${rx.rxDate || ''} ${rx.receptionTime || ''} ${rx.receivedAt || ''}`;
+      if (rxKey >= currKey) return false;
+
+      const pid = String(rx.patient?.id || '').trim();
+      const name = String(rx.patient?.name || '').replace(/[\s　]+/g, '').trim();
+      if (currPid && pid && !isMaskedPid && !pid.includes('*') && currPid === pid) {
+        return true;
+      }
+      if (currName && name && !isMaskedName && !name.includes('○') && currName === name) {
+        return true;
+      }
+      return false;
+    });
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => {
+        const ka = `${a.rxDate || ''} ${a.receptionTime || ''} ${a.receivedAt || ''}`;
+        const kb = `${b.rxDate || ''} ${b.receptionTime || ''} ${b.receivedAt || ''}`;
+        return kb.localeCompare(ka);
+      });
+      return candidates[0];
+    }
+
+    return currentRx.previousVisit || null;
+  }
+
   function analyzePrescription(rx) {
     const badges = [];
     const seen = new Set();
@@ -1791,7 +3078,7 @@ select {
     if (!rx) return rx;
     const rawAgeCat = String(rx.patient?.ageCategory || '成人');
     const broadAge = rawAgeCat.replace(/\s*\(\d+歳\)/, '') || '成人';
-    return {
+    const out = {
       ...rx,
       patient: {
         ...(rx.patient || {}),
@@ -1807,6 +3094,27 @@ select {
       },
       rawLines: maskRawLines(rx.rawLines),
     };
+    if (rx.previousVisit) {
+      out.previousVisit = {
+        ...rx.previousVisit,
+        patient: rx.previousVisit.patient
+          ? {
+              ...rx.previousVisit.patient,
+              id: maskPatientId(rx.previousVisit.patient.id),
+              name: maskPersonName(rx.previousVisit.patient.name),
+              kana: maskPersonName(rx.previousVisit.patient.kana),
+              birthDate: rx.previousVisit.patient.birthDate ? '****-**-**' : '',
+            }
+          : undefined,
+        clinic: rx.previousVisit.clinic
+          ? {
+              ...rx.previousVisit.clinic,
+              doctor: rx.previousVisit.clinic.doctor ? '担当Dr (匿名化)' : '',
+            }
+          : rx.previousVisit.clinic,
+      };
+    }
+    return out;
   }
 
   function applyStablePreset(rx, currentWorkflow, options) {
@@ -1853,23 +3161,22 @@ select {
 
   function buildSoapDraft(rx, state, options) {
     const opts = options || {};
-    const selectedS = (state.selectedS || [])
+    const st = state || {};
+    const selectedS = (st.selectedS || [])
       .map((id) => S_CHIPS.find((c) => c.id === id))
       .filter(Boolean);
-    const selectedOP = (state.selectedOP || [])
+    const selectedOP = (st.selectedOP || [])
       .map((id) => OP_CHIPS.find((c) => c.id === id))
       .filter(Boolean);
-    const checkedKasan = (state.checkedKasan || [])
+    const checkedKasan = (st.checkedKasan || [])
       .map((id) => KASAN_DEFINITIONS.find((k) => k.id === id))
       .filter(Boolean);
 
     const analysis = analyzePrescription(rx);
-    const checkedCount = Object.values(state.checkedDrugs || {}).filter(Boolean).length;
+    const checkedCount = Object.values(st.checkedDrugs || {}).filter(Boolean).length;
     const totalCount = (rx.drugs || []).length;
 
-    const sLines = selectedS.length
-      ? selectedS.map((c) => c.text)
-      : ['体調確認中（様子・訴えチップをタップして追記）'];
+    const sLines = selectedS.length ? selectedS.map((c) => c.text) : [S_PLACEHOLDER];
 
     const doctorLabel =
       !opts.privacyMode && rx.clinic?.doctor ? `（${rx.clinic.doctor}）` : '';
@@ -1878,10 +3185,37 @@ select {
       `処方元：${rx.clinic?.name || '医療機関'}${doctorLabel}`,
       `処方内容：${(rx.drugs || []).map((d) => `${d.name} ${d.doseText}`).join('、')}`,
       `処方監査：${checkedCount}/${totalCount}品目確認${checkedCount === totalCount && totalCount > 0 ? '済' : '中'}`,
-      ...selectedOP.map((c) => c.oText),
     ];
 
+    const vitals = st.vitals || {};
+    const vitalParts = [];
+    if (String(vitals.bp || '').trim()) vitalParts.push(`血圧${String(vitals.bp).trim()}`);
+    if (String(vitals.hba1c || '').trim()) vitalParts.push(`HbA1c ${String(vitals.hba1c).trim()}`);
+    if (String(vitals.weight || '').trim()) vitalParts.push(`体重${String(vitals.weight).trim()}`);
+    if (String(vitals.leftover || '').trim()) vitalParts.push(`残薬${String(vitals.leftover).trim()}`);
+    if (vitalParts.length > 0) {
+      oLines.push(`確認値：${vitalParts.join('・')}`);
+    }
+
+    if (opts.diff && opts.diff.previousRx) {
+      const prevDate = opts.diff.previousRx.rxDate || '前回';
+      if (opts.diff.isDoPrescription) {
+        oLines.push(`前回比較：前回(${prevDate})と同内容（Do処方）`);
+      } else {
+        const diffParts = [];
+        if (opts.diff.addedCount > 0) diffParts.push(`新規${opts.diff.addedCount}`);
+        if (opts.diff.changedCount > 0) diffParts.push(`変更${opts.diff.changedCount}`);
+        if (opts.diff.removedDrugs.length > 0) diffParts.push(`今回なし${opts.diff.removedDrugs.length}`);
+        oLines.push(`前回比較(${prevDate})：${diffParts.join(' / ')}`);
+      }
+    }
+
+    oLines.push(...selectedOP.map((c) => c.oText));
+
     const aLines = [];
+    if (opts.diff && !opts.diff.isDoPrescription) {
+      aLines.push('前回処方から変更あり（新規・変更薬剤の効果・副作用・用法を重点確認）。');
+    }
     if (analysis.badges.length > 0) {
       aLines.push(`ハイリスク・注意薬検出：${analysis.badges.map((b) => b.label).join('／')}`);
       analysis.badges.forEach((b) => aLines.push(`・${b.soapHint}`));
@@ -1892,9 +3226,7 @@ select {
       aLines.push(k.evidenceText);
     });
 
-    const pLines = selectedOP.length
-      ? selectedOP.map((c) => c.pText)
-      : ['各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。'];
+    const pLines = selectedOP.length ? selectedOP.map((c) => c.pText) : [P_PLACEHOLDER];
 
     const nextPlans = analysis.badges.map((b) => b.nextPlan).filter(Boolean);
     if (nextPlans.length > 0) {
@@ -1916,6 +3248,14 @@ select {
     KASAN_DEFINITIONS,
     S_CHIPS,
     OP_CHIPS,
+    QUICK_VOICE_PHRASES,
+    normalizeVoiceTranscript,
+    parseSoapSections,
+    formatSoapSections,
+    insertTextIntoSoapSection,
+    normalizeDrugName,
+    comparePrescriptions,
+    findPreviousPrescription,
     analyzePrescription,
     detectKasanCandidates,
     applyStablePreset,
@@ -2062,6 +3402,9 @@ select {
         (d, i) => `  ${i + 1}. ${d.name} ${d.doseText} / ${d.usageText} ${d.daysText}`.trim()
       ),
       `状態: ${wf.status || '未監査'}`,
+      ...((wf.handwritingStrokes || []).length > 0
+        ? [`手書きメモ: あり (${wf.handwritingStrokes.length}ストローク)`]
+        : []),
       `----------------------------------------`,
       wf.soapText || '',
       `========================================`,
@@ -2114,6 +3457,11 @@ select {
   'use strict';
 
   const TODAY = new Date().toISOString().slice(0, 10);
+  function daysAgo(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
 
   const RAW_DEMO_PRESCRIPTIONS = [
     {
@@ -2198,6 +3546,32 @@ select {
         '3,3,頓服,発熱時 疼痛時,10,回分',
         '4,3,1,610406055,カロナール錠200,2,錠',
       ],
+      previousVisit: {
+        rxDate: daysAgo(14),
+        clinic: { name: 'あおぞら内科クリニック', doctor: 'サンプル Dr' },
+        drugs: [
+          {
+            code: '612230032',
+            name: 'カルボシステイン錠500mg「トーワ」',
+            doseText: '3錠',
+            usageText: '1日3回朝昼夕食後 服用',
+            daysText: '7日分',
+          },
+          {
+            code: '612220055',
+            name: 'メジコン錠15mg',
+            doseText: '6錠',
+            usageText: '1日3回朝昼夕食後 服用',
+            daysText: '7日分',
+          },
+        ],
+        soapText: [
+          '【S】咳と痰が少し残っているとのこと。発熱はなし。',
+          '【O】処方元：あおぞら内科クリニック / カルボシステイン錠500mg 3錠、メジコン錠15mg 6錠',
+          '【A】急性上気道炎後の遷延性咳嗽傾向。眠気等の副作用なし。',
+          '【P】次回：夜間咳嗽や痰の切れ具合を確認し、必要時受診勧奨。',
+        ].join('\n'),
+      },
       defaultWorkflow: {
         checkedDrugs: {
           demo_06_d1: true,
@@ -2274,6 +3648,39 @@ select {
         `NSIPS1,1,${TODAY.replace(/-/g, '')},1030`,
         '1,00001235,佐藤 健一 (サンプル),サトウ ケンイチ,1,19610722',
       ],
+      previousVisit: {
+        rxDate: daysAgo(28),
+        clinic: { name: 'みどり糖尿病内科', doctor: '高橋 健' },
+        drugs: [
+          {
+            code: '2492414G1',
+            name: 'インスリン グラルギンBS注ミリオペン',
+            doseText: '2本',
+            usageText: '1日1回朝食前 皮下注射',
+            daysText: '2本',
+          },
+          {
+            code: '622414501',
+            name: 'ジャディアンス錠10mg',
+            doseText: '1錠',
+            usageText: '1日1回朝食前',
+            daysText: '28日分',
+          },
+          {
+            code: '613390011',
+            name: 'バイアスピリン錠100mg',
+            doseText: '1錠',
+            usageText: '1日1回朝食後',
+            daysText: '28日分',
+          },
+        ],
+        soapText: [
+          '【S】「低血糖のふらつきはなく、毎日注射できている」とのこと。残薬なし。',
+          '【O】処方元：みどり糖尿病内科 / HbA1c 6.9% / バイアスピリン継続',
+          '【A】インスリン・SGLT2阻害薬・抗血栓薬ともにアドヒアランス良好。',
+          '【P】次回：HbA1c推移・低血糖エピソード・水分摂取状況と注射部位ローテーションを確認。',
+        ].join('\n'),
+      },
     },
     {
       id: 'demo_04',
@@ -2324,6 +3731,32 @@ select {
       ],
       notes: [],
       rawLines: [],
+      previousVisit: {
+        rxDate: daysAgo(28),
+        clinic: { name: '中央循環器クリニック', doctor: '山本 誠' },
+        drugs: [
+          {
+            code: '622219702',
+            name: 'エリキュース錠2.5mg',
+            doseText: '2錠',
+            usageText: '1日2回朝夕食後',
+            daysText: '28日分',
+          },
+          {
+            code: '622051201',
+            name: 'アムロジピンOD錠5mg「トーワ」',
+            doseText: '1錠',
+            usageText: '1日1回朝食後',
+            daysText: '14日分',
+          },
+        ],
+        soapText: [
+          '【S】自宅血圧128/76前後で安定。歯肉出血やあざはなし。',
+          '【O】処方元：中央循環器クリニック / エリキュース錠2.5mg 2錠、アムロジピンOD錠5mg 1錠',
+          '【A】腎機能改善傾向。次回増量検討の可能性あり。',
+          '【P】次回：規格変更有無の確認、出血兆候（黒色便・鼻出血・皮下出血）を重点確認。',
+        ].join('\n'),
+      },
     },
     {
       id: 'demo_03',
@@ -2435,6 +3868,46 @@ select {
       ],
       notes: [],
       rawLines: [],
+      previousVisit: {
+        rxDate: daysAgo(28),
+        clinic: { name: 'リウマチ膠原病クリニック', doctor: '中村 智子' },
+        drugs: [
+          {
+            code: '613990051',
+            name: 'メトトレキサートカプセル2mg「ファイザー」',
+            doseText: '4カプセル',
+            usageText: '週1回金曜朝食後',
+            daysText: '4週分',
+          },
+          {
+            code: '613390011',
+            name: 'バイアスピリン錠100mg',
+            doseText: '1錠',
+            usageText: '1日1回朝食後',
+            daysText: '28日分',
+          },
+          {
+            code: '612320102',
+            name: 'レバミピド錠100mg「オーツカ」',
+            doseText: '3錠',
+            usageText: '1日3回朝昼夕食後',
+            daysText: '28日分',
+          },
+          {
+            code: '611140812',
+            name: 'ロキソプロフェンNa錠60mg「サワイ」',
+            doseText: '3錠',
+            usageText: '1日3回毎食後',
+            daysText: '14日分',
+          },
+        ],
+        soapText: [
+          '【S】関節のこわばりは軽快。MTXは毎週金曜朝食後に誤りなく服用。',
+          '【O】処方元：リウマチ膠原病クリニック / ロキソプロフェン併用中',
+          '【A】NSAIDs併用による胃腸・腎負担およびMTX副作用に注意。',
+          '【P】次回：ロキソプロフェン終了有無・関節痛再燃の有無・発熱/口内炎の有無を確認。',
+        ].join('\n'),
+      },
     },
   ];
 
@@ -2461,12 +3934,492 @@ select {
 })(window);
 
 
+/* === js/ipad-input.js === */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.IpadInput = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const LOGICAL_WIDTH = 1000;
+  const LOGICAL_HEIGHT = 340;
+  const MAX_UNDO = 25;
+  const ERASER_HIT_DIST = 18;
+
+  function createVoiceController(callbacks) {
+    const cb = callbacks || {};
+    const SpeechCtor =
+      typeof window !== 'undefined'
+        ? window.SpeechRecognition || window.webkitSpeechRecognition || null
+        : null;
+
+    let recognition = null;
+    let listening = false;
+    let targetSection = 'S';
+
+    function isSupported() {
+      return Boolean(SpeechCtor);
+    }
+
+    function isListening() {
+      return listening;
+    }
+
+    function getTarget() {
+      return targetSection;
+    }
+
+    function emitState() {
+      if (typeof cb.onStateChange === 'function') {
+        cb.onStateChange({ listening, target: targetSection });
+      }
+    }
+
+    function stop() {
+      if (recognition) {
+        try {
+          recognition.stop();
+        } catch (_) {}
+      }
+      if (listening) {
+        listening = false;
+        if (typeof cb.onInterim === 'function') cb.onInterim('');
+        emitState();
+      }
+    }
+
+    function start(sectionKey) {
+      if (sectionKey) targetSection = sectionKey;
+      if (!SpeechCtor) {
+        if (typeof cb.onUnsupported === 'function') {
+          cb.onUnsupported('browser-unsupported');
+        }
+        return false;
+      }
+
+      if (recognition) {
+        try {
+          recognition.abort();
+        } catch (_) {}
+        recognition = null;
+      }
+
+      const rec = new SpeechCtor();
+      rec.lang = 'ja-JP';
+      rec.continuous = true;
+      rec.interimResults = true;
+      recognition = rec;
+
+      rec.onstart = () => {
+        listening = true;
+        emitState();
+      };
+
+      rec.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const transcript = res[0] && res[0].transcript ? res[0].transcript : '';
+          if (res.isFinal) {
+            finalText += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+        if (typeof cb.onInterim === 'function') {
+          cb.onInterim(interim.trim());
+        }
+        if (finalText.trim()) {
+          const normalized =
+            typeof window !== 'undefined' &&
+            window.ClinicalRules &&
+            typeof window.ClinicalRules.normalizeVoiceTranscript === 'function'
+              ? window.ClinicalRules.normalizeVoiceTranscript(finalText)
+              : finalText.trim();
+          if (normalized && typeof cb.onResult === 'function') {
+            cb.onResult(normalized, targetSection);
+          }
+        }
+      };
+
+      rec.onerror = (event) => {
+        const err = event && event.error ? event.error : 'unknown';
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          listening = false;
+          if (typeof cb.onInterim === 'function') cb.onInterim('');
+          emitState();
+          if (typeof cb.onUnsupported === 'function') {
+            cb.onUnsupported(err);
+          }
+          return;
+        }
+        if (err !== 'no-speech' && err !== 'aborted') {
+          if (typeof cb.onError === 'function') cb.onError(err);
+        }
+      };
+
+      rec.onend = () => {
+        listening = false;
+        recognition = null;
+        if (typeof cb.onInterim === 'function') cb.onInterim('');
+        emitState();
+      };
+
+      try {
+        rec.start();
+        listening = true;
+        emitState();
+        return true;
+      } catch (e) {
+        listening = false;
+        recognition = null;
+        emitState();
+        if (typeof cb.onUnsupported === 'function') {
+          cb.onUnsupported('start-failed');
+        }
+        return false;
+      }
+    }
+
+    function toggle(sectionKey) {
+      if (listening && (!sectionKey || sectionKey === targetSection)) {
+        stop();
+        return false;
+      }
+      if (listening && sectionKey && sectionKey !== targetSection) {
+        targetSection = sectionKey;
+        emitState();
+        return true;
+      }
+      return start(sectionKey || targetSection);
+    }
+
+    return {
+      isSupported,
+      isListening,
+      getTarget,
+      setTarget(sectionKey) {
+        if (sectionKey) {
+          targetSection = sectionKey;
+          emitState();
+        }
+      },
+      start,
+      stop,
+      toggle,
+    };
+  }
+
+  function cloneStrokes(list) {
+    return (Array.isArray(list) ? list : []).map((st) => ({
+      c: String(st.c || '#0f172a'),
+      w: Number(st.w) || 3,
+      p: Array.isArray(st.p) ? st.p.slice() : [],
+    }));
+  }
+
+  function mountHandwritingPad(canvas, options) {
+    const opts = options || {};
+    const ctx = canvas.getContext('2d');
+    let strokes = cloneStrokes(opts.initialStrokes);
+    const undoStack = [];
+    let drawing = false;
+    let activePointerId = null;
+    let currentStroke = null;
+    let erasingDirty = false;
+    let erasedInDrag = false;
+    let dpr = 1;
+
+    function getScale() {
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(1, rect.width || LOGICAL_WIDTH);
+      const cssH = Math.max(1, rect.height || LOGICAL_HEIGHT);
+      return { cssW, cssH };
+    }
+
+    function resizeCanvas() {
+      const { cssW, cssH } = getScale();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      redraw();
+    }
+
+    function drawPaperBackground(targetCtx, width, height) {
+      targetCtx.fillStyle = '#f8fafc';
+      targetCtx.fillRect(0, 0, width, height);
+
+      // Subtle ruled notebook lines
+      targetCtx.strokeStyle = '#e2e8f0';
+      targetCtx.lineWidth = Math.max(1, width / 1000);
+      const lineSpacing = height / 6;
+      for (let i = 1; i < 6; i++) {
+        const y = Math.round(lineSpacing * i) + 0.5;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, y);
+        targetCtx.lineTo(width, y);
+        targetCtx.stroke();
+      }
+    }
+
+    function drawStrokeOnContext(targetCtx, st, scaleX, scaleY) {
+      const pts = st.p || [];
+      if (pts.length < 2) return;
+      const baseW = (Number(st.w) || 3) * ((scaleX + scaleY) * 0.5);
+      targetCtx.strokeStyle = st.c || '#0f172a';
+      targetCtx.fillStyle = st.c || '#0f172a';
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+
+      if (pts.length === 2) {
+        targetCtx.beginPath();
+        targetCtx.arc(pts[0] * scaleX, pts[1] * scaleY, Math.max(1, baseW * 0.5), 0, Math.PI * 2);
+        targetCtx.fill();
+        return;
+      }
+
+      targetCtx.lineWidth = Math.max(1, baseW);
+      targetCtx.beginPath();
+      targetCtx.moveTo(pts[0] * scaleX, pts[1] * scaleY);
+      for (let i = 2; i < pts.length; i += 2) {
+        targetCtx.lineTo(pts[i] * scaleX, pts[i + 1] * scaleY);
+      }
+      targetCtx.stroke();
+    }
+
+    function redraw() {
+      const w = canvas.width;
+      const h = canvas.height;
+      if (!w || !h) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drawPaperBackground(ctx, w, h);
+
+      const scaleX = w / LOGICAL_WIDTH;
+      const scaleY = h / LOGICAL_HEIGHT;
+      for (const st of strokes) {
+        drawStrokeOnContext(ctx, st, scaleX, scaleY);
+      }
+      if (currentStroke) {
+        drawStrokeOnContext(ctx, currentStroke, scaleX, scaleY);
+      }
+      ctx.restore();
+    }
+
+    function pushUndoSnapshot() {
+      undoStack.push(cloneStrokes(strokes));
+      if (undoStack.length > MAX_UNDO) {
+        undoStack.shift();
+      }
+    }
+
+    function toLogicalPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(1, rect.width);
+      const cssH = Math.max(1, rect.height);
+      const lx = Math.round(((event.clientX - rect.left) / cssW) * LOGICAL_WIDTH);
+      const ly = Math.round(((event.clientY - rect.top) / cssH) * LOGICAL_HEIGHT);
+      return {
+        x: Math.max(0, Math.min(LOGICAL_WIDTH, lx)),
+        y: Math.max(0, Math.min(LOGICAL_HEIGHT, ly)),
+      };
+    }
+
+    function hitEraseAt(lx, ly) {
+      const hitSq = ERASER_HIT_DIST * ERASER_HIT_DIST;
+      const next = [];
+      let removedAny = false;
+      for (const st of strokes) {
+        const pts = st.p || [];
+        let hit = false;
+        for (let i = 0; i < pts.length; i += 2) {
+          const dx = pts[i] - lx;
+          const dy = pts[i + 1] - ly;
+          if (dx * dx + dy * dy <= hitSq) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) removedAny = true;
+        else next.push(st);
+      }
+      if (removedAny) {
+        if (!erasedInDrag) {
+          pushUndoSnapshot();
+          erasedInDrag = true;
+        }
+        strokes = next;
+        erasingDirty = true;
+        redraw();
+      }
+    }
+
+    function emitChange() {
+      if (typeof opts.onChange === 'function') {
+        opts.onChange(cloneStrokes(strokes));
+      }
+    }
+
+    function onPointerDown(e) {
+      const pencilOnly = typeof opts.isPencilOnly === 'function' && opts.isPencilOnly();
+      if (pencilOnly && e.pointerType === 'touch') {
+        return; // Palm rejection
+      }
+      e.preventDefault();
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      activePointerId = e.pointerId;
+      drawing = true;
+      const pt = toLogicalPoint(e);
+      const isEraser = typeof opts.isEraser === 'function' && opts.isEraser();
+
+      if (isEraser) {
+        erasingDirty = false;
+        erasedInDrag = false;
+        hitEraseAt(pt.x, pt.y);
+        return;
+      }
+
+      pushUndoSnapshot();
+      const baseWidth = typeof opts.getWidth === 'function' ? Number(opts.getWidth()) || 3 : 3;
+      const color = typeof opts.getColor === 'function' ? opts.getColor() || '#0f172a' : '#0f172a';
+      const pressureScale =
+        e.pointerType === 'pen' && e.pressure > 0 ? 0.7 + Math.min(1, e.pressure) * 0.6 : 1;
+
+      currentStroke = {
+        c: color,
+        w: Math.max(1, Math.round(baseWidth * pressureScale * 10) / 10),
+        p: [pt.x, pt.y],
+      };
+      redraw();
+    }
+
+    function onPointerMove(e) {
+      if (!drawing || e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      const pt = toLogicalPoint(e);
+      const isEraser = typeof opts.isEraser === 'function' && opts.isEraser();
+      if (isEraser) {
+        hitEraseAt(pt.x, pt.y);
+        return;
+      }
+      if (!currentStroke) return;
+      const pts = currentStroke.p;
+      const lastX = pts[pts.length - 2];
+      const lastY = pts[pts.length - 1];
+      if (Math.abs(pt.x - lastX) < 1 && Math.abs(pt.y - lastY) < 1) return;
+      pts.push(pt.x, pt.y);
+      redraw();
+    }
+
+    function finishPointer(e) {
+      if (!drawing) return;
+      if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
+      drawing = false;
+      activePointerId = null;
+
+      if (currentStroke) {
+        strokes.push(currentStroke);
+        currentStroke = null;
+        redraw();
+        emitChange();
+      } else if (erasingDirty) {
+        erasingDirty = false;
+        erasedInDrag = false;
+        emitChange();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => resizeCanvas());
+      resizeObserver.observe(canvas);
+    } else {
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    resizeCanvas();
+
+    return {
+      undo() {
+        if (undoStack.length === 0) return false;
+        strokes = undoStack.pop();
+        redraw();
+        emitChange();
+        return true;
+      },
+      clear() {
+        if (strokes.length === 0) return;
+        pushUndoSnapshot();
+        strokes = [];
+        redraw();
+        emitChange();
+      },
+      getStrokes() {
+        return cloneStrokes(strokes);
+      },
+      setStrokes(nextStrokes) {
+        strokes = cloneStrokes(nextStrokes);
+        undoStack.length = 0;
+        redraw();
+      },
+      exportPngDataUrl() {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = LOGICAL_WIDTH;
+        exportCanvas.height = LOGICAL_HEIGHT;
+        const ex = exportCanvas.getContext('2d');
+        drawPaperBackground(ex, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+        for (const st of strokes) {
+          drawStrokeOnContext(ex, st, 1, 1);
+        }
+        return exportCanvas.toDataURL('image/png');
+      },
+      destroy() {
+        canvas.removeEventListener('pointerdown', onPointerDown);
+        canvas.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('pointerup', finishPointer);
+        canvas.removeEventListener('pointercancel', finishPointer);
+        if (resizeObserver) {
+          resizeObserver.disconnect();
+          resizeObserver = null;
+        } else {
+          window.removeEventListener('resize', resizeCanvas);
+        }
+      },
+    };
+  }
+
+  return {
+    LOGICAL_WIDTH,
+    LOGICAL_HEIGHT,
+    createVoiceController,
+    mountHandwritingPad,
+  };
+});
+
+
 /* === js/app.js === */
 (function () {
   'use strict';
 
   const STORAGE_KEY_STATE = 'lily_ipad_connect_wf_v1';
   const STORAGE_KEY_SERVER = 'lily_ipad_connect_server_url';
+  const STORAGE_KEY_THEME = 'lily_ipad_theme';
+  const STORAGE_KEY_SOAP_VIEW = 'lily_ipad_soap_view';
 
   function isPublicOrigin() {
     const proto = window.location.protocol;
@@ -2486,16 +4439,43 @@ select {
     return true;
   }
 
+  function loadUiPref(key, fallback) {
+    try {
+      const val = localStorage.getItem(key);
+      return val || fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveUiPref(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (_) {}
+  }
+
   const state = {
     mode: 'checking', // 'live' | 'browser-watch' | 'demo'
     privacyMode: isPublicOrigin(),
-    serverBase: localStorage.getItem(STORAGE_KEY_SERVER) || '',
+    theme: loadUiPref(STORAGE_KEY_THEME, 'dark'),
+    soapView: loadUiPref(STORAGE_KEY_SOAP_VIEW, 'split'), // 'split' | 'full'
+    sidebarCollapsed: false,
+    serverBase: loadUiPref(STORAGE_KEY_SERVER, ''),
     prescriptions: [],
     selectedId: null,
     filter: 'all', // 'all' | 'pending' | 'sent'
     search: '',
     dateFilter: '', // '' means all dates
     showRaw: false,
+    showPrevCompare: false,
+    showHandwriting: false,
+    hwColor: '#0f172a',
+    hwWidth: 3,
+    hwEraser: false,
+    hwPencilOnly: false,
+    voiceTarget: 'S',
+    voiceInterim: '',
+    voiceListening: false,
     soundEnabled: true,
     newlyAddedIds: new Set(),
     manualSoapOverrides: new Set(),
@@ -2509,8 +4489,15 @@ select {
     nsipsDir: '',
     outboxDir: '',
     ssdDir: '',
+    totalFiles: 0,
+    endpointHost: '',
     endpointInfo: '接続確認中...',
   };
+
+  let activeHandwritingPad = null;
+  let persistDebounceTimer = null;
+  let hwPersistTimer = null;
+  let voiceController = null;
 
   const els = {
     appShell: document.getElementById('appShell'),
@@ -2527,7 +4514,9 @@ select {
     countSent: document.getElementById('countSent'),
     queueList: document.getElementById('queueList'),
     mobileBackBtn: document.getElementById('mobileBackBtn'),
+    sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
     endpointText: document.getElementById('endpointText'),
+    themeToggleBtn: document.getElementById('themeToggleBtn'),
     privacyToggleBtn: document.getElementById('privacyToggleBtn'),
     clearSessionBtn: document.getElementById('clearSessionBtn'),
     quickImportBtn: document.getElementById('quickImportBtn'),
@@ -2538,6 +4527,7 @@ select {
     copySoapBtn: document.getElementById('copySoapBtn'),
     downloadJahisBtn: document.getElementById('downloadJahisBtn'),
     sendSoapBtn: document.getElementById('sendSoapBtn'),
+    sendAndNextBtn: document.getElementById('sendAndNextBtn'),
     settingsModal: document.getElementById('settingsModal'),
     closeSettingsBtn: document.getElementById('closeSettingsBtn'),
     serverUrlInput: document.getElementById('serverUrlInput'),
@@ -2572,7 +4562,16 @@ select {
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.toast.classList.remove('is-visible');
-    }, 2600);
+    }, 2800);
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    saveUiPref(STORAGE_KEY_THEME, state.theme);
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.textContent = state.theme === 'light' ? '🌙 ダーク' : '☀ ライト';
+    }
   }
 
   function playArrivalChime() {
@@ -2631,6 +4630,29 @@ select {
     return state.privacyMode ? window.ClinicalRules.anonymizePrescription(rx) : rx;
   }
 
+  function getDiffInfo(rawRx) {
+    if (!rawRx || !window.ClinicalRules.findPreviousPrescription) {
+      return { prevRaw: null, prevDisplay: null, diff: null };
+    }
+    const prevRaw = window.ClinicalRules.findPreviousPrescription(rawRx, state.prescriptions);
+    if (!prevRaw) return { prevRaw: null, prevDisplay: null, diff: null };
+    const diff = window.ClinicalRules.comparePrescriptions(rawRx, prevRaw);
+    const prevDisplay = prevRaw.id
+      ? getDisplayRx(prevRaw)
+      : state.privacyMode
+      ? {
+          ...prevRaw,
+          clinic: prevRaw.clinic
+            ? {
+                ...prevRaw.clinic,
+                doctor: prevRaw.clinic.doctor ? '担当Dr (匿名化)' : '',
+              }
+            : prevRaw.clinic,
+        }
+      : prevRaw;
+    return { prevRaw, prevDisplay, diff };
+  }
+
   function updatePrivacyUi() {
     if (!els.privacyToggleBtn) return;
     if (state.privacyMode) {
@@ -2644,6 +4666,16 @@ select {
 
   function getApiBase() {
     return (state.serverBase || '').replace(/\/+$/, '');
+  }
+
+  function formatLiveEndpointText() {
+    const hostDisplay = state.endpointHost || window.location.host || 'localhost';
+    const dirLabel = state.nsipsDir || 'NSIPS';
+    const loadedCount = state.prescriptions.length;
+    const total = Number(state.totalFiles) || 0;
+    const countSuffix =
+      total > loadedCount ? ` (直近${loadedCount}件 / 全${total.toLocaleString()}件)` : total > 0 ? ` (${total}件)` : '';
+    return `${hostDisplay} | 監視中: ${dirLabel}${countSuffix}`;
   }
 
   function updateConnectionUi(mode, label, endpoint) {
@@ -2740,6 +4772,9 @@ select {
             ? 'pill-status-checking'
             : 'pill-status-pending';
 
+        const cancelPill =
+          rx.eventType === '取消' ? '<span class="pill pill-danger">取消</span>' : '';
+
         const badgesHtml = (rx.badges || [])
           .slice(0, 3)
           .map((b) => {
@@ -2768,6 +4803,7 @@ select {
             </div>
             <div class="badge-row">
               <span class="pill ${statusClass}">${status === '送信済' ? '✓ ' : ''}${escapeHtml(status)}</span>
+              ${cancelPill}
               ${badgesHtml}
             </div>
             <div class="queue-drugs-preview">${escapeHtml(drugPreview || '薬品データなし')}</div>
@@ -2778,45 +4814,238 @@ select {
 
     els.queueList.querySelectorAll('.queue-card').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.selectedId = btn.getAttribute('data-rx-id');
-        state.newlyAddedIds.delete(state.selectedId);
-        els.appShell.classList.add('mobile-detail');
-        renderQueue();
-        renderDetail();
+        selectPrescription(btn.getAttribute('data-rx-id'));
       });
     });
+  }
+
+  function selectPrescription(id) {
+    if (!id) return;
+    state.selectedId = id;
+    state.newlyAddedIds.delete(id);
+    els.appShell.classList.add('mobile-detail');
+    renderQueue();
+    renderDetail();
+    els.detailScroll.scrollTop = 0;
+  }
+
+  function navigateRelative(delta) {
+    const list = getFilteredPrescriptions();
+    if (list.length === 0) return;
+    const idx = list.findIndex((p) => p.id === state.selectedId);
+    const nextIdx = idx < 0 ? 0 : (idx + delta + list.length) % list.length;
+    selectPrescription(list[nextIdx].id);
+  }
+
+  function navigateToNextPending() {
+    const list = getFilteredPrescriptions();
+    const candidates = list.length > 0 ? list : state.prescriptions;
+    if (candidates.length === 0) return false;
+    const currIdx = candidates.findIndex((p) => p.id === state.selectedId);
+    for (let offset = 1; offset <= candidates.length; offset++) {
+      const target = candidates[(currIdx + offset) % candidates.length];
+      if (target && target.workflow?.status !== '送信済') {
+        selectPrescription(target.id);
+        return true;
+      }
+    }
+    return false;
   }
 
   function getSelectedRx() {
     return state.prescriptions.find((p) => p.id === state.selectedId) || null;
   }
 
-  function getOrBuildSoapText(rx) {
-    const wf = rx.workflow || {};
+  function getOrBuildSoapText(rawRx, diffOpt) {
+    const wf = rawRx.workflow || {};
     if (wf.soapText && wf.soapText.trim().length > 0) {
       return wf.soapText;
     }
-    return window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), wf, {
+    const diff = diffOpt !== undefined ? diffOpt : getDiffInfo(rawRx).diff;
+    return window.ClinicalRules.buildSoapDraft(getDisplayRx(rawRx), wf, {
       privacyMode: state.privacyMode,
+      diff,
     });
   }
 
+  function getCurrentSoapText(rawRx) {
+    if (!rawRx) return '';
+    if (state.soapView === 'split') {
+      const sEl = document.getElementById('soapSectionS');
+      const oEl = document.getElementById('soapSectionO');
+      const aEl = document.getElementById('soapSectionA');
+      const pEl = document.getElementById('soapSectionP');
+      if (sEl && oEl && aEl && pEl) {
+        return window.ClinicalRules.formatSoapSections({
+          S: sEl.value,
+          O: oEl.value,
+          A: aEl.value,
+          P: pEl.value,
+        });
+      }
+    }
+    const fullEl = document.getElementById('soapTextarea');
+    if (fullEl) return fullEl.value;
+    return getOrBuildSoapText(rawRx);
+  }
+
+  function syncSoapInputsInPlace(soapText) {
+    const fullEl = document.getElementById('soapTextarea');
+    if (fullEl) fullEl.value = soapText;
+    const secs = window.ClinicalRules.parseSoapSections(soapText);
+    ['S', 'O', 'A', 'P'].forEach((k) => {
+      const el = document.getElementById(`soapSection${k}`);
+      if (el) {
+        el.value = secs[k] || '';
+        autoResizeTextarea(el);
+      }
+    });
+  }
+
+  function autoResizeTextarea(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(88, Math.min(360, el.scrollHeight + 2))}px`;
+  }
+
+  function updateVoiceButtonsUi() {
+    const mainBtn = document.getElementById('voiceDictateBtn');
+    const interimEl = document.getElementById('voiceInterimText');
+    if (mainBtn) {
+      mainBtn.classList.toggle('is-recording', state.voiceListening);
+      mainBtn.textContent = state.voiceListening
+        ? `⏹ 音声停止 (【${state.voiceTarget}】)`
+        : '🎙 音声入力';
+    }
+    if (interimEl) {
+      interimEl.textContent = state.voiceInterim
+        ? `認識中: ${state.voiceInterim}`
+        : state.voiceListening
+        ? `【${state.voiceTarget}】へ聞き取り中...`
+        : '';
+    }
+    document.querySelectorAll('.voice-target-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-voice-target') === state.voiceTarget);
+    });
+    document.querySelectorAll('.soap-inline-mic').forEach((btn) => {
+      const key = btn.getAttribute('data-inline-mic');
+      btn.classList.toggle('is-recording', state.voiceListening && state.voiceTarget === key);
+    });
+  }
+
+  function appendTextToSoapSection(rawRx, sectionKey, addition, toastMsg) {
+    if (!rawRx) return;
+    const clean = String(addition || '').trim();
+    if (!clean) return;
+    const baseText = getCurrentSoapText(rawRx);
+    const nextText = window.ClinicalRules.insertTextIntoSoapSection(baseText, sectionKey, clean);
+    state.manualSoapOverrides.add(rawRx.id);
+    const nextWf = { ...(rawRx.workflow || {}), soapText: nextText };
+    persistWorkflow(rawRx, nextWf);
+    syncSoapInputsInPlace(nextText);
+    if (toastMsg) showToast(toastMsg);
+  }
+
+  function focusSoapSectionInput(sectionKey) {
+    const key = ['S', 'O', 'A', 'P'].includes(sectionKey) ? sectionKey : 'S';
+    if (state.soapView === 'split') {
+      const el = document.getElementById(`soapSection${key}`);
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+        return true;
+      }
+    }
+    const full = document.getElementById('soapTextarea');
+    if (full) {
+      full.focus();
+      return true;
+    }
+    return false;
+  }
+
+  function schedulePersistWorkflow(rawRx, nextWf, delayMs) {
+    rawRx.workflow = nextWf;
+    if (persistDebounceTimer) clearTimeout(persistDebounceTimer);
+    persistDebounceTimer = setTimeout(() => {
+      persistWorkflow(rawRx, nextWf);
+    }, delayMs || 450);
+  }
+
+  function destroyHandwritingPad() {
+    if (activeHandwritingPad) {
+      activeHandwritingPad.destroy();
+      activeHandwritingPad = null;
+    }
+  }
+
+  function renderPreviousCompareHtml(prevDisplay, diff) {
+    if (!prevDisplay || !diff) return '';
+    const summaryPillClass = diff.isDoPrescription ? 'diff-pill-do' : 'diff-pill-changed';
+    const summaryText = diff.isDoPrescription ? '✓ 完全Do処方（変更なし）' : `⚡ ${diff.summaryLabel}`;
+    const prevSoap = String(prevDisplay.workflow?.soapText || prevDisplay.soapText || '').trim();
+    const prevPlanLine =
+      prevSoap
+        .split(/\r?\n/)
+        .find((l) => l.startsWith('【P】')) || '';
+    const prevDrugsHtml = (prevDisplay.drugs || [])
+      .map((d) => `<span class="prev-drug-tag">${escapeHtml(d.name)} ${escapeHtml(d.doseText || '')}</span>`)
+      .join('');
+
+    const bodyHtml = state.showPrevCompare
+      ? `
+        <div class="prev-compare-body">
+          <div class="chip-group-label">前回処方（${escapeHtml(prevDisplay.rxDate || '')}）</div>
+          <div class="prev-drugs-list">${prevDrugsHtml || '<span class="prev-drug-tag">処方薬記録なし</span>'}</div>
+          ${prevPlanLine ? `<div class="prev-plan-highlight">${escapeHtml(prevPlanLine)}</div>` : ''}
+          ${prevSoap ? `<div class="prev-soap-box">${escapeHtml(prevSoap)}</div>` : ''}
+        </div>
+      `
+      : '';
+
+    return `
+      <section class="prev-compare-card">
+        <div class="prev-compare-summary">
+          <div class="prev-compare-meta">
+            <span class="pill ${summaryPillClass}">${escapeHtml(summaryText)}</span>
+            <span>前回: ${escapeHtml(prevDisplay.rxDate || '日付不明')}</span>
+          </div>
+          <div class="prev-compare-actions">
+            <button id="togglePrevCompareBtn" type="button" class="btn-secondary">${state.showPrevCompare ? '▲ 比較を閉じる' : '▼ 前回薬歴を比較'}</button>
+            ${prevPlanLine ? '<button id="applyPrevPlanBtn" type="button" class="btn-accent-soft">📥 前回【P】を確認反映</button>' : ''}
+            ${prevSoap ? '<button id="quotePrevSoapBtn" type="button" class="btn-secondary">📋 前回SOAP引用</button>' : ''}
+          </div>
+        </div>
+        ${bodyHtml}
+      </section>
+    `;
+  }
+
   function renderDetail() {
+    destroyHandwritingPad();
     const rawRx = getSelectedRx();
     if (!rawRx) {
       els.detailScroll.innerHTML = '<div class="empty-state">処方データを選択してください</div>';
-      els.sendSoapBtn.textContent = '🚀 薬歴へ送信・完了にする';
+      els.sendSoapBtn.textContent = '🚀 薬歴へ送信・自動出力';
       return;
     }
-    const rx = getDisplayRx(rawRx);
 
-    const wf = rx.workflow || {
+    const rx = getDisplayRx(rawRx);
+    const { prevDisplay, diff } = getDiffInfo(rawRx);
+    const wf = rawRx.workflow || {
       checkedDrugs: {},
       selectedS: [],
       selectedOP: [],
+      checkedKasan: [],
+      vitals: {},
+      handwritingStrokes: [],
       soapText: '',
       status: '未監査',
     };
+
+    const filteredList = getFilteredPrescriptions();
+    const posIdx = filteredList.findIndex((p) => p.id === rawRx.id);
+    const pendingTotal = filteredList.filter((p) => p.workflow?.status !== '送信済').length;
 
     const totalDrugs = (rx.drugs || []).length;
     const checkedCount = (rx.drugs || []).filter((d) => wf.checkedDrugs?.[d.id]).length;
@@ -2836,6 +5065,9 @@ select {
         ? `✓ 鑑査確認完了（${checkedCount}/${totalDrugs}）`
         : `処方監査中（${checkedCount}/${totalDrugs}品目確認済）`;
 
+    const cancelBannerHtml =
+      rx.eventType === '取消' ? '<span class="pill pill-danger">取消処方</span>' : '';
+
     const riskBannerHtml = (rx.badges || [])
       .map((b) => {
         const cls =
@@ -2851,6 +5083,20 @@ select {
     const drugCardsHtml = (rx.drugs || [])
       .map((drug) => {
         const isChecked = Boolean(wf.checkedDrugs?.[drug.id]);
+        const dDiff = diff?.drugStatuses?.[drug.id];
+        let diffPill = '';
+        if (dDiff) {
+          const dCls =
+            dDiff.status === 'do'
+              ? 'diff-pill-do'
+              : dDiff.status === 'added'
+              ? 'diff-pill-added'
+              : 'diff-pill-changed';
+          diffPill = `<span class="pill ${dCls}">${escapeHtml(dDiff.label)}</span>`;
+        }
+        const oneDosePill = drug.oneDosePackage
+          ? '<span class="pill pill-caution">一包化</span>'
+          : '';
         const alerts = (rx.drugAlerts?.[drug.id] || [])
           .map((a) => `<span class="pill pill-${a.tone}">${escapeHtml(a.label)}</span>`)
           .join('');
@@ -2867,6 +5113,8 @@ select {
               <span class="drug-meta-row">
                 ${drug.doseText ? `<span class="dose-badge">${escapeHtml(drug.doseText)}</span>` : ''}
                 <span class="usage-text">${escapeHtml(drug.usageText || '')} ${escapeHtml(drug.daysText || '')}</span>
+                ${diffPill}
+                ${oneDosePill}
                 ${alerts}
               </span>
             </span>
@@ -2874,6 +5122,13 @@ select {
         `;
       })
       .join('');
+
+    const removedCalloutHtml =
+      diff && diff.removedDrugs && diff.removedDrugs.length > 0
+        ? `<div class="removed-drugs-callout">⚠ 前回あり・今回なし（中止/終了確認）: ${diff.removedDrugs
+            .map((d) => escapeHtml(d.name))
+            .join('、')}</div>`
+        : '';
 
     const sChipsHtml = window.ClinicalRules.S_CHIPS.map((chip) => {
       const selected = (wf.selectedS || []).includes(chip.id);
@@ -2911,7 +5166,103 @@ select {
       })
       .join('');
 
-    const soapValue = getOrBuildSoapText(rx);
+    const quickPhrasesHtml = (window.ClinicalRules.QUICK_VOICE_PHRASES || [])
+      .map(
+        (qp) => `
+          <button
+            type="button"
+            class="quick-phrase-btn"
+            data-qp-section="${escapeHtml(qp.section)}"
+            data-qp-text="${escapeHtml(qp.text)}"
+          >${escapeHtml(qp.label)} (${escapeHtml(qp.section)})</button>
+        `
+      )
+      .join('');
+
+    const soapValue = getOrBuildSoapText(rawRx, diff);
+    const sections = window.ClinicalRules.parseSoapSections(soapValue);
+    const vitals = wf.vitals || {};
+    const strokeCount = (wf.handwritingStrokes || []).length;
+
+    const soapEditorHtml =
+      state.soapView === 'split'
+        ? `
+          <div class="soap-split-grid">
+            <div class="soap-field-card">
+              <div class="soap-field-header">
+                <span class="soap-field-title"><span class="soap-letter-badge is-s">S</span>主観情報（訴え・様子）</span>
+                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'S' ? 'is-recording' : ''}" data-inline-mic="S" title="【S】へ音声入力">🎙</button>
+              </div>
+              <textarea id="soapSectionS" class="soap-section-textarea" data-soap-sec="S" spellcheck="false">${escapeHtml(sections.S)}</textarea>
+            </div>
+            <div class="soap-field-card">
+              <div class="soap-field-header">
+                <span class="soap-field-title"><span class="soap-letter-badge is-o">O</span>客観情報（処方・数値・監査）</span>
+                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'O' ? 'is-recording' : ''}" data-inline-mic="O" title="【O】へ音声入力">🎙</button>
+              </div>
+              <textarea id="soapSectionO" class="soap-section-textarea" data-soap-sec="O" spellcheck="false">${escapeHtml(sections.O)}</textarea>
+            </div>
+            <div class="soap-field-card">
+              <div class="soap-field-header">
+                <span class="soap-field-title"><span class="soap-letter-badge is-a">A</span>薬学的評価・算定根拠</span>
+                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'A' ? 'is-recording' : ''}" data-inline-mic="A" title="【A】へ音声入力">🎙</button>
+              </div>
+              <textarea id="soapSectionA" class="soap-section-textarea" data-soap-sec="A" spellcheck="false">${escapeHtml(sections.A)}</textarea>
+            </div>
+            <div class="soap-field-card">
+              <div class="soap-field-header">
+                <span class="soap-field-title"><span class="soap-letter-badge is-p">P</span>指導内容・次回確認計画</span>
+                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'P' ? 'is-recording' : ''}" data-inline-mic="P" title="【P】へ音声入力">🎙</button>
+              </div>
+              <textarea id="soapSectionP" class="soap-section-textarea" data-soap-sec="P" spellcheck="false">${escapeHtml(sections.P)}</textarea>
+            </div>
+          </div>
+        `
+        : `
+          <div class="soap-editor-wrap">
+            <div class="chip-group-label">▼ 完成SOAPテキスト（次回確認計画込み・編集可能）</div>
+            <textarea id="soapTextarea" class="soap-textarea" spellcheck="false">${escapeHtml(soapValue)}</textarea>
+          </div>
+        `;
+
+    const inkColors = [
+      { value: '#0f172a', label: '黒インク' },
+      { value: '#dc2626', label: '赤インク' },
+      { value: '#059669', label: '緑インク' },
+    ];
+    const hwWidths = [
+      { value: 2, label: '細' },
+      { value: 3, label: '中' },
+      { value: 6, label: '太' },
+    ];
+
+    const handwritingBodyHtml = state.showHandwriting
+      ? `
+        <div class="handwriting-toolbar">
+          <div class="ink-group">
+            ${inkColors
+              .map(
+                (c) => `<button type="button" class="ink-dot ${!state.hwEraser && state.hwColor === c.value ? 'is-active' : ''}" data-ink-color="${c.value}" style="background:${c.value};" title="${c.label}" aria-label="${c.label}"></button>`
+              )
+              .join('')}
+          </div>
+          ${hwWidths
+            .map(
+              (w) => `<button type="button" class="hw-tool-btn ${!state.hwEraser && state.hwWidth === w.value ? 'is-active' : ''}" data-hw-width="${w.value}">${w.label}</button>`
+            )
+            .join('')}
+          <button id="hwEraserBtn" type="button" class="hw-tool-btn ${state.hwEraser ? 'is-active' : ''}">消しゴム</button>
+          <button id="hwPencilOnlyBtn" type="button" class="hw-tool-btn ${state.hwPencilOnly ? 'is-active' : ''}">✏ Pencil専用</button>
+          <button id="hwUndoBtn" type="button" class="hw-tool-btn">↩ 戻す</button>
+          <button id="hwClearBtn" type="button" class="hw-tool-btn">🗑 消去</button>
+          <button id="hwExportPngBtn" type="button" class="hw-tool-btn">🖼 PNG保存</button>
+        </div>
+        <div class="handwriting-canvas-wrap">
+          <canvas id="handwritingCanvas" class="handwriting-canvas" aria-label="Apple Pencil 手書きメモ"></canvas>
+        </div>
+      `
+      : '';
+
     const rawHtml = state.showRaw
       ? `
         <section class="section-card">
@@ -2929,9 +5280,15 @@ select {
           <div class="patient-name-wrap">
             <h2 class="patient-name">${escapeHtml(rx.patient?.name || '')} 様</h2>
             <span class="patient-kana">(${escapeHtml(rx.patient?.kana || '')})</span>
+            ${cancelBannerHtml}
           </div>
-          <div class="badge-row">${riskBannerHtml}</div>
+          <div class="patient-nav-row">
+            <button id="prevPatientBtn" type="button" class="icon-btn" title="前の患者 (Alt+↑)">◀ 前</button>
+            <span class="nav-pending-label">${posIdx >= 0 ? `${posIdx + 1}/${filteredList.length}` : ''} 未完了${pendingTotal}</span>
+            <button id="nextPatientBtn" type="button" class="icon-btn" title="次の患者 (Alt+↓)">次 ▶</button>
+          </div>
         </div>
+        <div class="badge-row">${riskBannerHtml}</div>
         <div class="patient-sub-row">
           <span>ID: ${escapeHtml(rx.patient?.id || '---')}</span>
           <span>${escapeHtml(rx.patient?.ageCategory || '成人')}</span>
@@ -2940,6 +5297,8 @@ select {
         </div>
         <div class="status-banner ${statusBannerClass}">${escapeHtml(statusText)}</div>
       </section>
+
+      ${renderPreviousCompareHtml(prevDisplay, diff)}
 
       <section class="section-card">
         <div class="section-header">
@@ -2950,18 +5309,63 @@ select {
           <button id="checkAllDrugsBtn" type="button" class="btn-secondary">✓ すべて確認済にする</button>
         </div>
         <div class="drug-grid">${drugCardsHtml || '<div class="empty-state">薬剤レコードがありません</div>'}</div>
+        ${removedCalloutHtml}
       </section>
 
       <section class="section-card">
         <div class="section-header">
           <h3 class="section-title">
             <span class="step-badge">2</span>
-            <span>投薬・服薬指導 & SOAP自動作成 (タップで即反映)</span>
+            <span>投薬・服薬指導 & SOAP高速作成</span>
           </h3>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div class="section-header-actions">
             <button id="autoStablePresetBtn" type="button" class="btn-accent-soft">✨ 前回同様・オート完成</button>
             <button id="regenSoapBtn" type="button" class="btn-secondary">↻ SOAP自動再生成</button>
+            <div class="segmented-control" role="group" aria-label="SOAP表示切替">
+              <button type="button" class="segment-btn ${state.soapView === 'split' ? 'is-active' : ''}" data-soap-view="split">S/O/A/P分割</button>
+              <button type="button" class="segment-btn ${state.soapView === 'full' ? 'is-active' : ''}" data-soap-view="full">一括テキスト</button>
+            </div>
           </div>
+        </div>
+
+        <div class="voice-bar">
+          <div class="voice-controls-row">
+            <button id="voiceDictateBtn" type="button" class="btn-voice ${state.voiceListening ? 'is-recording' : ''}">
+              ${state.voiceListening ? `⏹ 音声停止 (【${escapeHtml(state.voiceTarget)}】)` : '🎙 音声入力'}
+            </button>
+            <div class="voice-target-group" role="group" aria-label="音声・メモ追記先">
+              ${['S', 'O', 'A', 'P']
+                .map(
+                  (k) => `<button type="button" class="voice-target-btn ${state.voiceTarget === k ? 'is-active' : ''}" data-voice-target="${k}">${k}</button>`
+                )
+                .join('')}
+            </div>
+            <span id="voiceInterimText" class="voice-interim">${escapeHtml(state.voiceInterim)}</span>
+          </div>
+          <div class="quick-note-row">
+            <input id="quickNoteInput" type="text" class="quick-note-input" placeholder="スクリブル / 音声入力 / 短文メモをここに入力して【${escapeHtml(state.voiceTarget)}】へ追記...">
+            <button id="quickNoteAddBtn" type="button" class="btn-primary-sm">追記</button>
+          </div>
+          <div class="quick-phrase-strip">${quickPhrasesHtml}</div>
+        </div>
+
+        <div class="vitals-grid">
+          <label class="vital-field">
+            <span class="vital-label">血圧</span>
+            <input type="text" class="vital-input" data-vital-key="bp" placeholder="例: 128/76" value="${escapeHtml(vitals.bp || '')}">
+          </label>
+          <label class="vital-field">
+            <span class="vital-label">HbA1c</span>
+            <input type="text" class="vital-input" data-vital-key="hba1c" placeholder="例: 6.8%" value="${escapeHtml(vitals.hba1c || '')}">
+          </label>
+          <label class="vital-field">
+            <span class="vital-label">体重</span>
+            <input type="text" class="vital-input" data-vital-key="weight" placeholder="例: 62kg" value="${escapeHtml(vitals.weight || '')}">
+          </label>
+          <label class="vital-field">
+            <span class="vital-label">残薬</span>
+            <input type="text" class="vital-input" data-vital-key="leftover" placeholder="例: 3日分 / なし" value="${escapeHtml(vitals.leftover || '')}">
+          </label>
         </div>
 
         <div class="chip-group">
@@ -2979,9 +5383,17 @@ select {
           <div class="chip-list">${opChipsHtml}</div>
         </div>
 
-        <div class="soap-editor-wrap">
-          <div class="chip-group-label">▼ 完成SOAPテキスト（次回確認計画込み・編集可能）</div>
-          <textarea id="soapTextarea" class="soap-textarea" spellcheck="false">${escapeHtml(soapValue)}</textarea>
+        ${soapEditorHtml}
+
+        <div class="handwriting-panel">
+          <div class="handwriting-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong>✏ 手書きメモ（Apple Pencil対応）</strong>
+              ${strokeCount > 0 ? `<span class="pill pill-status-checking" id="hwCountBadge">メモあり (${strokeCount})</span>` : '<span class="pill pill-status-pending" id="hwCountBadge">未記入</span>'}
+            </div>
+            <button id="toggleHandwritingBtn" type="button" class="btn-secondary">${state.showHandwriting ? '▲ メモを閉じる' : '▼ メモを開く'}</button>
+          </div>
+          ${handwritingBodyHtml}
         </div>
       </section>
 
@@ -2989,7 +5401,45 @@ select {
     `;
 
     els.sendSoapBtn.textContent =
-      status === '送信済' ? '🚀 再アップ (共有出力・完了済)' : '🚀 薬歴へ送信・自動出力';
+      status === '送信済' ? '🚀 再アップ (出力・完了済)' : '🚀 薬歴へ送信・自動出力';
+
+    // Bind navigation
+    const prevBtn = document.getElementById('prevPatientBtn');
+    const nextBtn = document.getElementById('nextPatientBtn');
+    if (prevBtn) prevBtn.addEventListener('click', () => navigateRelative(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => navigateRelative(1));
+
+    // Bind previous comparison actions
+    const togglePrevBtn = document.getElementById('togglePrevCompareBtn');
+    if (togglePrevBtn) {
+      togglePrevBtn.addEventListener('click', () => {
+        state.showPrevCompare = !state.showPrevCompare;
+        renderDetail();
+      });
+    }
+    const applyPrevPlanBtn = document.getElementById('applyPrevPlanBtn');
+    if (applyPrevPlanBtn && prevDisplay) {
+      applyPrevPlanBtn.addEventListener('click', () => {
+        const prevSoap = String(prevDisplay.workflow?.soapText || prevDisplay.soapText || '');
+        const pLine = prevSoap.split(/\r?\n/).find((l) => l.startsWith('【P】')) || '';
+        const cleaned = pLine.replace(/^【P】\s*/, '').trim();
+        if (cleaned) {
+          appendTextToSoapSection(rawRx, 'S', `前回計画確認(${cleaned})。`, '前回【P】の確認事項を【S】へ反映しました');
+        }
+      });
+    }
+    const quotePrevSoapBtn = document.getElementById('quotePrevSoapBtn');
+    if (quotePrevSoapBtn && prevDisplay) {
+      quotePrevSoapBtn.addEventListener('click', () => {
+        const prevSoap = String(prevDisplay.workflow?.soapText || prevDisplay.soapText || '').trim();
+        if (!prevSoap) return;
+        state.manualSoapOverrides.add(rawRx.id);
+        const nextWf = { ...(rawRx.workflow || {}), soapText: prevSoap };
+        persistWorkflow(rawRx, nextWf);
+        syncSoapInputsInPlace(prevSoap);
+        showToast('前回SOAPを引用しました（必要に応じて編集してください）');
+      });
+    }
 
     // Bind drug cards
     els.detailScroll.querySelectorAll('.drug-card').forEach((card) => {
@@ -3011,7 +5461,7 @@ select {
         const nextWf = window.ClinicalRules.applyStablePreset(
           getDisplayRx(rawRx),
           rawRx.workflow,
-          { privacyMode: state.privacyMode }
+          { privacyMode: state.privacyMode, diff }
         );
         persistWorkflow(rawRx, nextWf);
         renderQueue();
@@ -3020,46 +5470,246 @@ select {
       });
     }
 
-    els.detailScroll.querySelectorAll('[data-kasan-chip]').forEach((chipBtn) => {
-      chipBtn.addEventListener('click', () => {
-        toggleChip(rawRx, 'checkedKasan', chipBtn.getAttribute('data-kasan-chip'));
-      });
-    });
-
-    els.detailScroll.querySelectorAll('[data-s-chip]').forEach((chipBtn) => {
-      chipBtn.addEventListener('click', () => {
-        toggleChip(rawRx, 'selectedS', chipBtn.getAttribute('data-s-chip'));
-      });
-    });
-
-    els.detailScroll.querySelectorAll('[data-op-chip]').forEach((chipBtn) => {
-      chipBtn.addEventListener('click', () => {
-        toggleChip(rawRx, 'selectedOP', chipBtn.getAttribute('data-op-chip'));
-      });
-    });
-
     const regenBtn = document.getElementById('regenSoapBtn');
     if (regenBtn) {
       regenBtn.addEventListener('click', () => {
         state.manualSoapOverrides.delete(rawRx.id);
         const draft = window.ClinicalRules.buildSoapDraft(getDisplayRx(rawRx), rawRx.workflow, {
           privacyMode: state.privacyMode,
+          diff,
         });
-        persistWorkflow(rawRx, { ...rawRx.workflow, soapText: draft });
-        renderDetail();
+        persistWorkflow(rawRx, { ...(rawRx.workflow || {}), soapText: draft });
+        syncSoapInputsInPlace(draft);
         showToast('SOAPを再生成しました');
       });
     }
 
-    const textarea = document.getElementById('soapTextarea');
-    if (textarea) {
-      textarea.addEventListener('input', () => {
-        state.manualSoapOverrides.add(rawRx.id);
-        rawRx.workflow.soapText = textarea.value;
+    // Bind SOAP view segmented control
+    els.detailScroll.querySelectorAll('[data-soap-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const currentText = getCurrentSoapText(rawRx);
+        rawRx.workflow = { ...(rawRx.workflow || {}), soapText: currentText };
+        state.soapView = btn.getAttribute('data-soap-view');
+        saveUiPref(STORAGE_KEY_SOAP_VIEW, state.soapView);
+        renderDetail();
       });
-      textarea.addEventListener('blur', () => {
-        persistWorkflow(rawRx, { ...rawRx.workflow, soapText: textarea.value });
+    });
+
+    // Bind voice bar controls
+    const voiceBtn = document.getElementById('voiceDictateBtn');
+    if (voiceBtn && voiceController) {
+      voiceBtn.addEventListener('click', () => {
+        voiceController.toggle(state.voiceTarget);
       });
+    }
+    els.detailScroll.querySelectorAll('[data-voice-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-voice-target');
+        state.voiceTarget = key;
+        if (voiceController) voiceController.setTarget(key);
+        const qInput = document.getElementById('quickNoteInput');
+        if (qInput) qInput.placeholder = `スクリブル / 音声入力 / 短文メモをここに入力して【${key}】へ追記...`;
+        updateVoiceButtonsUi();
+      });
+    });
+    els.detailScroll.querySelectorAll('[data-inline-mic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-inline-mic');
+        state.voiceTarget = key;
+        if (voiceController) voiceController.toggle(key);
+        updateVoiceButtonsUi();
+      });
+    });
+
+    const quickNoteInput = document.getElementById('quickNoteInput');
+    const quickNoteAddBtn = document.getElementById('quickNoteAddBtn');
+    const submitQuickNote = () => {
+      if (!quickNoteInput) return;
+      const val = quickNoteInput.value.trim();
+      if (!val) return;
+      appendTextToSoapSection(rawRx, state.voiceTarget, val, `【${state.voiceTarget}】へ追記しました`);
+      quickNoteInput.value = '';
+    };
+    if (quickNoteAddBtn) quickNoteAddBtn.addEventListener('click', submitQuickNote);
+    if (quickNoteInput) {
+      quickNoteInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          submitQuickNote();
+        }
+      });
+    }
+
+    els.detailScroll.querySelectorAll('[data-qp-text]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = btn.getAttribute('data-qp-section') || state.voiceTarget;
+        const txt = btn.getAttribute('data-qp-text') || '';
+        appendTextToSoapSection(rawRx, sec, txt, `【${sec}】へ定型文を追記しました`);
+      });
+    });
+
+    // Bind vitals inputs (no full re-render on typing to preserve iPad focus)
+    els.detailScroll.querySelectorAll('[data-vital-key]').forEach((input) => {
+      const updateVitals = (shouldPersistNow) => {
+        const key = input.getAttribute('data-vital-key');
+        const nextVitals = { ...(rawRx.workflow?.vitals || {}), [key]: input.value };
+        const nextWf = { ...(rawRx.workflow || {}), vitals: nextVitals };
+        if (!state.manualSoapOverrides.has(rawRx.id)) {
+          const draft = window.ClinicalRules.buildSoapDraft(getDisplayRx(rawRx), nextWf, {
+            privacyMode: state.privacyMode,
+            diff,
+          });
+          nextWf.soapText = draft;
+          syncSoapInputsInPlace(draft);
+        }
+        if (shouldPersistNow) persistWorkflow(rawRx, nextWf);
+        else schedulePersistWorkflow(rawRx, nextWf, 400);
+      };
+      input.addEventListener('input', () => updateVitals(false));
+      input.addEventListener('blur', () => updateVitals(true));
+    });
+
+    // Bind chips
+    els.detailScroll.querySelectorAll('[data-kasan-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'checkedKasan', chipBtn.getAttribute('data-kasan-chip'));
+      });
+    });
+    els.detailScroll.querySelectorAll('[data-s-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'selectedS', chipBtn.getAttribute('data-s-chip'));
+      });
+    });
+    els.detailScroll.querySelectorAll('[data-op-chip]').forEach((chipBtn) => {
+      chipBtn.addEventListener('click', () => {
+        toggleChip(rawRx, 'selectedOP', chipBtn.getAttribute('data-op-chip'));
+      });
+    });
+
+    // Bind split or full SOAP textareas
+    if (state.soapView === 'split') {
+      els.detailScroll.querySelectorAll('[data-soap-sec]').forEach((ta) => {
+        autoResizeTextarea(ta);
+        ta.addEventListener('input', () => {
+          autoResizeTextarea(ta);
+          state.manualSoapOverrides.add(rawRx.id);
+          const merged = getCurrentSoapText(rawRx);
+          schedulePersistWorkflow(rawRx, { ...(rawRx.workflow || {}), soapText: merged }, 450);
+        });
+        ta.addEventListener('blur', () => {
+          const merged = getCurrentSoapText(rawRx);
+          persistWorkflow(rawRx, { ...(rawRx.workflow || {}), soapText: merged });
+        });
+      });
+    } else {
+      const textarea = document.getElementById('soapTextarea');
+      if (textarea) {
+        textarea.addEventListener('input', () => {
+          state.manualSoapOverrides.add(rawRx.id);
+          schedulePersistWorkflow(rawRx, { ...(rawRx.workflow || {}), soapText: textarea.value }, 450);
+        });
+        textarea.addEventListener('blur', () => {
+          persistWorkflow(rawRx, { ...(rawRx.workflow || {}), soapText: textarea.value });
+        });
+      }
+    }
+
+    // Bind handwriting panel
+    const toggleHwBtn = document.getElementById('toggleHandwritingBtn');
+    if (toggleHwBtn) {
+      toggleHwBtn.addEventListener('click', () => {
+        state.showHandwriting = !state.showHandwriting;
+        renderDetail();
+      });
+    }
+
+    if (state.showHandwriting && window.IpadInput) {
+      const canvas = document.getElementById('handwritingCanvas');
+      const hwBadge = document.getElementById('hwCountBadge');
+      const updateHwBadge = (strokes) => {
+        if (!hwBadge) return;
+        const count = (strokes || []).length;
+        if (count > 0) {
+          hwBadge.textContent = `メモあり (${count})`;
+          hwBadge.className = 'pill pill-status-checking';
+        } else {
+          hwBadge.textContent = '未記入';
+          hwBadge.className = 'pill pill-status-pending';
+        }
+      };
+
+      activeHandwritingPad = window.IpadInput.mountHandwritingPad(canvas, {
+        initialStrokes: wf.handwritingStrokes || [],
+        getColor: () => state.hwColor,
+        getWidth: () => state.hwWidth,
+        isEraser: () => state.hwEraser,
+        isPencilOnly: () => state.hwPencilOnly,
+        onChange: (nextStrokes) => {
+          updateHwBadge(nextStrokes);
+          const nextWf = { ...(rawRx.workflow || {}), handwritingStrokes: nextStrokes };
+          rawRx.workflow = nextWf;
+          if (hwPersistTimer) clearTimeout(hwPersistTimer);
+          hwPersistTimer = setTimeout(() => persistWorkflow(rawRx, nextWf), 450);
+        },
+      });
+
+      els.detailScroll.querySelectorAll('[data-ink-color]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.hwColor = btn.getAttribute('data-ink-color');
+          state.hwEraser = false;
+          els.detailScroll.querySelectorAll('[data-ink-color]').forEach((b) => b.classList.toggle('is-active', b === btn));
+          const eraserBtn = document.getElementById('hwEraserBtn');
+          if (eraserBtn) eraserBtn.classList.remove('is-active');
+        });
+      });
+      els.detailScroll.querySelectorAll('[data-hw-width]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.hwWidth = Number(btn.getAttribute('data-hw-width')) || 3;
+          state.hwEraser = false;
+          els.detailScroll.querySelectorAll('[data-hw-width]').forEach((b) => b.classList.toggle('is-active', b === btn));
+          const eraserBtn = document.getElementById('hwEraserBtn');
+          if (eraserBtn) eraserBtn.classList.remove('is-active');
+        });
+      });
+
+      const eraserBtn = document.getElementById('hwEraserBtn');
+      if (eraserBtn) {
+        eraserBtn.addEventListener('click', () => {
+          state.hwEraser = !state.hwEraser;
+          eraserBtn.classList.toggle('is-active', state.hwEraser);
+        });
+      }
+      const pencilOnlyBtn = document.getElementById('hwPencilOnlyBtn');
+      if (pencilOnlyBtn) {
+        pencilOnlyBtn.addEventListener('click', () => {
+          state.hwPencilOnly = !state.hwPencilOnly;
+          pencilOnlyBtn.classList.toggle('is-active', state.hwPencilOnly);
+          showToast(state.hwPencilOnly ? 'Apple Pencil専用モードON（手のひら誤反応を防止）' : '指・Pencil両用モードに切替');
+        });
+      }
+      const undoBtn = document.getElementById('hwUndoBtn');
+      if (undoBtn) {
+        undoBtn.addEventListener('click', () => activeHandwritingPad && activeHandwritingPad.undo());
+      }
+      const clearBtn = document.getElementById('hwClearBtn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => activeHandwritingPad && activeHandwritingPad.clear());
+      }
+      const exportPngBtn = document.getElementById('hwExportPngBtn');
+      if (exportPngBtn) {
+        exportPngBtn.addEventListener('click', () => {
+          if (!activeHandwritingPad) return;
+          const dataUrl = activeHandwritingPad.exportPngDataUrl();
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          const safeId = String(rawRx.id || Date.now()).replace(/[^\w.-]/g, '_');
+          a.download = `memo_${safeId}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('手書きメモをPNG画像で保存しました');
+        });
+      }
     }
   }
 
@@ -3093,8 +5743,10 @@ select {
     const status = computeAuditStatus(rx, checkedDrugs, wf.status);
     const nextWf = { ...wf, checkedDrugs, status };
     if (!state.manualSoapOverrides.has(rx.id)) {
+      const { diff } = getDiffInfo(rx);
       nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
         privacyMode: state.privacyMode,
+        diff,
       });
     }
     persistWorkflow(rx, nextWf);
@@ -3111,8 +5763,10 @@ select {
     const status = computeAuditStatus(rx, checkedDrugs, wf.status);
     const nextWf = { ...wf, checkedDrugs, status };
     if (!state.manualSoapOverrides.has(rx.id)) {
+      const { diff } = getDiffInfo(rx);
       nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
         privacyMode: state.privacyMode,
+        diff,
       });
     }
     persistWorkflow(rx, nextWf);
@@ -3132,8 +5786,10 @@ select {
     }
     const nextWf = { ...wf, [field]: list };
     if (!state.manualSoapOverrides.has(rx.id)) {
+      const { diff } = getDiffInfo(rx);
       nextWf.soapText = window.ClinicalRules.buildSoapDraft(getDisplayRx(rx), nextWf, {
         privacyMode: state.privacyMode,
+        diff,
       });
     }
     persistWorkflow(rx, nextWf);
@@ -3143,7 +5799,7 @@ select {
   async function copySoapToClipboard() {
     const rx = getSelectedRx();
     if (!rx) return;
-    const text = getOrBuildSoapText(rx);
+    const text = getCurrentSoapText(rx);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
@@ -3200,10 +5856,9 @@ select {
     const rawRx = getSelectedRx();
     if (!rawRx) return;
     const rx = getDisplayRx(rawRx);
-    const textarea = document.getElementById('soapTextarea');
     const wf = {
       ...(rawRx.workflow || {}),
-      soapText: textarea ? textarea.value : getOrBuildSoapText(rawRx),
+      soapText: getCurrentSoapText(rawRx),
     };
     const bytes = window.JahisExport.buildJahisCzkCsv(rx, wf, { shiftJis: true });
     const safeId = String(rx.id || Date.now()).replace(/[^\w.-]/g, '_');
@@ -3241,11 +5896,13 @@ select {
     showToast(`SSD保存用アーカイブ (${targets.length}件) を出力しました`);
   }
 
-  async function markPrescriptionSent() {
+  async function markPrescriptionSent(advanceToNext) {
     const rawRx = getSelectedRx();
     if (!rawRx) return;
-    const textarea = document.getElementById('soapTextarea');
-    const soapText = textarea ? textarea.value : getOrBuildSoapText(rawRx);
+    if (persistDebounceTimer) clearTimeout(persistDebounceTimer);
+    if (hwPersistTimer) clearTimeout(hwPersistTimer);
+
+    const soapText = getCurrentSoapText(rawRx);
     const checkedDrugs = { ...(rawRx.workflow?.checkedDrugs || {}) };
     (rawRx.drugs || []).forEach((d) => {
       checkedDrugs[d.id] = true;
@@ -3295,17 +5952,27 @@ select {
       if (ok) savedToSsd = true;
     }
 
-    renderQueue();
-    renderDetail();
+    let movedNext = false;
+    if (advanceToNext) {
+      movedNext = navigateToNextPending();
+    }
+    if (!movedNext) {
+      renderQueue();
+      renderDetail();
+    }
 
-    if (exportedToServer && savedToSsd) {
-      showToast(`${disp.patient?.name || ''} 様：共有フォルダ＆SSDへ自動出力しました`);
-    } else if (exportedToServer) {
-      showToast(`${disp.patient?.name || ''} 様：JAHIS薬歴ファイルを共有フォルダへ出力しました`);
-    } else if (savedToSsd) {
-      showToast(`${disp.patient?.name || ''} 様：SSDフォルダへ自動保存しました`);
+    const baseMsg =
+      exportedToServer && savedToSsd
+        ? `${disp.patient?.name || ''} 様：共有フォルダ＆SSDへ出力`
+        : exportedToServer
+        ? `${disp.patient?.name || ''} 様：JAHIS出力＆完了`
+        : savedToSsd
+        ? `${disp.patient?.name || ''} 様：SSD保存＆完了`
+        : `${disp.patient?.name || ''} 様：完了`;
+    if (advanceToNext) {
+      showToast(movedNext ? `${baseMsg} → 次の未完了患者を開きました` : `${baseMsg}（未完了はすべて完了しました！）`);
     } else {
-      showToast(`${disp.patient?.name || ''} 様の薬歴を完了にしました`);
+      showToast(baseMsg);
     }
   }
 
@@ -3322,6 +5989,13 @@ select {
   }
 
   function applyApiPayload(data, notifyNew) {
+    const dirChanged = Boolean(data.nsipsDir && state.nsipsDir && data.nsipsDir !== state.nsipsDir);
+    if (data.nsipsDir) state.nsipsDir = data.nsipsDir;
+    if (data.outboxDir) state.outboxDir = data.outboxDir;
+    if (typeof data.ssdDir === 'string') state.ssdDir = data.ssdDir;
+    if (typeof data.totalFiles === 'number') state.totalFiles = data.totalFiles;
+
+    const effectiveNotify = dirChanged ? false : notifyNew;
     const savedMap = loadLocalWorkflowMap();
     let incoming = [];
 
@@ -3356,9 +6030,9 @@ select {
     }
 
     const prevIds = new Set(state.prescriptions.map((p) => p.id));
-    let changed = incoming.length !== state.prescriptions.length;
+    let changed = dirChanged || incoming.length !== state.prescriptions.length;
 
-    if (notifyNew) {
+    if (effectiveNotify) {
       for (const rx of incoming) {
         if (!prevIds.has(rx.id)) {
           upsertPrescription(rx, true);
@@ -3383,6 +6057,10 @@ select {
       changed = true;
     }
 
+    if (state.mode === 'live') {
+      els.endpointText.textContent = formatLiveEndpointText();
+    }
+
     if (changed) {
       renderQueue();
       renderDetail();
@@ -3401,7 +6079,7 @@ select {
   async function tryConnectLiveServer(customBase) {
     if (typeof customBase === 'string') {
       state.serverBase = customBase.trim();
-      localStorage.setItem(STORAGE_KEY_SERVER, state.serverBase);
+      saveUiPref(STORAGE_KEY_SERVER, state.serverBase);
     }
     const base = getApiBase();
 
@@ -3414,9 +6092,14 @@ select {
       const health = await res.json();
       if (!health.ok) throw new Error('Invalid health');
 
-      const hostDisplay =
+      state.nsipsDir = health.nsipsDir || '';
+      state.outboxDir = health.outboxDir || '';
+      state.ssdDir = health.ssdDir || '';
+      state.totalFiles = typeof health.totalFiles === 'number' ? health.totalFiles : 0;
+      state.endpointHost =
         (health.localIps && health.localIps[0]) || window.location.host || 'localhost';
-      updateConnectionUi('live', 'LIVE', `${hostDisplay} | 監視中: ${health.nsipsDir}`);
+
+      updateConnectionUi('live', 'LIVE', formatLiveEndpointText());
 
       if (health.sse === false) {
         disconnectLive();
@@ -3689,6 +6372,33 @@ select {
     renderDetail();
   }
 
+  function initVoiceController() {
+    if (!window.IpadInput || typeof window.IpadInput.createVoiceController !== 'function') return;
+    voiceController = window.IpadInput.createVoiceController({
+      onStateChange: ({ listening, target }) => {
+        state.voiceListening = listening;
+        if (target) state.voiceTarget = target;
+        updateVoiceButtonsUi();
+      },
+      onInterim: (text) => {
+        state.voiceInterim = text;
+        updateVoiceButtonsUi();
+      },
+      onResult: (text, target) => {
+        const rawRx = getSelectedRx();
+        if (!rawRx) return;
+        appendTextToSoapSection(rawRx, target || state.voiceTarget, text, `音声入力を【${target || state.voiceTarget}】へ追記しました`);
+      },
+      onUnsupported: () => {
+        focusSoapSectionInput(state.voiceTarget);
+        showToast(`HTTP接続等ではiPad標準キーボードの🎙マイクをご利用ください（【${state.voiceTarget}】にカーソルを合わせました）`);
+      },
+      onError: (err) => {
+        showToast(`音声認識エラー: ${err}`);
+      },
+    });
+  }
+
   function bindEvents() {
     els.searchInput.addEventListener('input', (e) => {
       state.search = e.target.value;
@@ -3717,7 +6427,7 @@ select {
 
     els.refreshBtn.addEventListener('click', async () => {
       if (state.mode === 'live') {
-        await pollLiveServer(getApiBase(), true);
+        await pollLiveServer(getApiBase(), false);
         showToast('NSIPSフォルダを再スキャンしました');
       } else if (state.mode === 'browser-watch') {
         await scanBrowserDirectory(true);
@@ -3730,6 +6440,20 @@ select {
     els.mobileBackBtn.addEventListener('click', () => {
       els.appShell.classList.remove('mobile-detail');
     });
+
+    if (els.sidebarToggleBtn) {
+      els.sidebarToggleBtn.addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        els.appShell.classList.toggle('sidebar-collapsed', state.sidebarCollapsed);
+        els.sidebarToggleBtn.textContent = state.sidebarCollapsed ? '☰ 一覧を表示' : '☰ 一覧';
+      });
+    }
+
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.addEventListener('click', () => {
+        applyTheme(state.theme === 'light' ? 'dark' : 'light');
+      });
+    }
 
     els.rawToggleBtn.addEventListener('click', () => {
       state.showRaw = !state.showRaw;
@@ -3755,10 +6479,11 @@ select {
       }
       for (const rx of state.prescriptions) {
         if (!state.manualSoapOverrides.has(rx.id) && rx.workflow) {
+          const { diff } = getDiffInfo(rx);
           rx.workflow.soapText = window.ClinicalRules.buildSoapDraft(
             getDisplayRx(rx),
             rx.workflow,
-            { privacyMode: state.privacyMode }
+            { privacyMode: state.privacyMode, diff }
           );
         }
       }
@@ -3794,9 +6519,34 @@ select {
     els.simulateBtn.addEventListener('click', simulateNewNsips);
     els.copySoapBtn.addEventListener('click', copySoapToClipboard);
     els.downloadJahisBtn.addEventListener('click', downloadCurrentJahisCsv);
-    els.sendSoapBtn.addEventListener('click', markPrescriptionSent);
+    els.sendSoapBtn.addEventListener('click', () => markPrescriptionSent(false));
+    if (els.sendAndNextBtn) {
+      els.sendAndNextBtn.addEventListener('click', () => markPrescriptionSent(true));
+    }
     els.batchCsvBtn.addEventListener('click', downloadBatchCsv);
     els.ssdArchiveBtn.addEventListener('click', downloadSsdArchiveTxt);
+
+    // Keyboard shortcuts (for iPad Smart/Magic Keyboard & PC)
+    document.addEventListener('keydown', (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key === 'Enter') {
+        e.preventDefault();
+        markPrescriptionSent(e.shiftKey);
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        copySoapToClipboard();
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        const btn = document.getElementById('autoStablePresetBtn');
+        if (btn) btn.click();
+      } else if (e.altKey && e.key === 'ArrowDown') {
+        e.preventDefault();
+        navigateRelative(1);
+      } else if (e.altKey && e.key === 'ArrowUp') {
+        e.preventDefault();
+        navigateRelative(-1);
+      }
+    });
 
     // Modal
     const openModal = () => {
@@ -3842,9 +6592,12 @@ select {
           return;
         }
         state.nsipsDir = data.nsipsDir;
-        updateConnectionUi('live', 'LIVE', `${window.location.host} | 監視中: ${data.nsipsDir}`);
+        if (typeof data.totalFiles === 'number') state.totalFiles = data.totalFiles;
+        state.selectedId = null;
+        await pollLiveServer(getApiBase(), false);
+        updateConnectionUi('live', 'LIVE', formatLiveEndpointText());
         els.settingsModal.classList.remove('is-open');
-        showToast(`監視フォルダを変更しました (${data.count}件)`);
+        showToast(`監視フォルダを変更しました (${data.count}件読込 / 全${data.totalFiles ?? data.count}件)`);
       } catch (_) {
         showToast('先にLANサーバーへ接続してください');
       }
@@ -3938,10 +6691,12 @@ select {
   }
 
   async function init() {
+    applyTheme(state.theme);
     if (state.privacyMode || isPublicOrigin()) {
       clearLocalWorkflowStorage();
     }
     updatePrivacyUi();
+    initVoiceController();
     bindEvents();
     const connected = await tryConnectLiveServer();
     if (!connected) {

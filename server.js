@@ -53,20 +53,32 @@ function getLocalLanIps() {
   return ips;
 }
 
+function resolveDefaultNsipsDir() {
+  if (process.env.NSIPS_DIR) return path.resolve(process.env.NSIPS_DIR);
+  if (process.platform === 'win32') {
+    if (fs.existsSync('C:\\SIPS1')) return 'C:\\SIPS1';
+    if (fs.existsSync('C:\\NSIPS')) return 'C:\\NSIPS';
+  }
+  return path.join(ROOT_DIR, 'nsips-sample');
+}
+
 function createNsipsServer(options = {}) {
   const port = options.port !== undefined ? options.port : Number(process.env.PORT || 3000);
   const host = options.host || process.env.HOST || '0.0.0.0';
-  let nsipsDir = path.resolve(
-    options.nsipsDir || process.env.NSIPS_DIR || path.join(ROOT_DIR, 'nsips-sample')
-  );
+  let nsipsDir = options.nsipsDir ? path.resolve(options.nsipsDir) : resolveDefaultNsipsDir();
   let outboxDir = path.resolve(
     options.outboxDir || process.env.OUTBOX_DIR || path.join(nsipsDir, 'OUTBOX')
   );
   let ssdDir = options.ssdDir || process.env.SSD_DIR ? path.resolve(options.ssdDir || process.env.SSD_DIR) : '';
   const stateFile = options.stateFile || path.join(ROOT_DIR, '.data', 'rx-state.json');
+  const maxFiles = Math.max(
+    1,
+    Number(options.maxFiles !== undefined ? options.maxFiles : process.env.MAX_FILES || 200)
+  );
 
   const prescriptions = new Map(); // id -> enriched rx object
   const fileSignatures = new Map(); // fullPath -> "mtimeMs:size"
+  let totalFiles = 0;
   const workflowState = loadWorkflowState(stateFile);
   const sseClients = new Set();
   const watchers = [];
@@ -193,6 +205,8 @@ function createNsipsServer(options = {}) {
 
   function scanNow() {
     const dirs = getWatchDirs();
+    const candidates = [];
+    const seenIds = new Set();
     for (const dir of dirs) {
       let entries;
       try {
@@ -201,10 +215,25 @@ function createNsipsServer(options = {}) {
         continue;
       }
       for (const entry of entries) {
-        if (entry.isFile()) {
-          processFile(path.join(dir, entry.name));
-        }
+        if (!entry.isFile()) continue;
+        const name = entry.name;
+        if (name.startsWith('.') || name.startsWith('~$') || !DATA_EXT_RE.test(name)) continue;
+        const id = path.basename(name, path.extname(name));
+        if (seenIds.has(id)) continue;
+        const fullPath = path.join(dir, name);
+        try {
+          const stat = fs.statSync(fullPath);
+          if (!stat.isFile() || stat.size === 0) continue;
+          seenIds.add(id);
+          candidates.push({ fullPath, mtimeMs: stat.mtimeMs });
+        } catch (_) {}
       }
+    }
+    totalFiles = candidates.length;
+    candidates.sort((a, b) => b.mtimeMs - a.mtimeMs);
+    const slice = candidates.slice(0, maxFiles);
+    for (const item of slice) {
+      processFile(item.fullPath);
     }
   }
 
@@ -310,6 +339,7 @@ function createNsipsServer(options = {}) {
         ssdDir,
         watchDirs: getWatchDirs(),
         count: prescriptions.size,
+        totalFiles,
         clients: sseClients.size,
         localIps: getLocalLanIps(),
       });
@@ -317,12 +347,19 @@ function createNsipsServer(options = {}) {
 
     if (pathname === '/api/prescriptions' && req.method === 'GET') {
       scanNow();
+      const limitParam = Number(url.searchParams.get('limit'));
+      const effectiveLimit =
+        Number.isFinite(limitParam) && limitParam > 0
+          ? Math.min(500, Math.floor(limitParam))
+          : maxFiles;
+      const list = getSortedList().slice(0, effectiveLimit);
       return sendJson(res, 200, {
         ok: true,
         nsipsDir,
         outboxDir,
         ssdDir,
-        prescriptions: getSortedList(),
+        totalFiles,
+        prescriptions: list,
       });
     }
 
@@ -568,6 +605,7 @@ function createNsipsServer(options = {}) {
           ssdDir,
           watchDirs: getWatchDirs(),
           count: prescriptions.size,
+          totalFiles,
         });
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });

@@ -2,6 +2,11 @@
   'use strict';
 
   const TODAY = new Date().toISOString().slice(0, 10);
+  function daysAgo(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
 
   const RAW_DEMO_PRESCRIPTIONS = [
     {
@@ -86,6 +91,32 @@
         '3,3,頓服,発熱時 疼痛時,10,回分',
         '4,3,1,610406055,カロナール錠200,2,錠',
       ],
+      previousVisit: {
+        rxDate: daysAgo(14),
+        clinic: { name: 'あおぞら内科クリニック', doctor: 'サンプル Dr' },
+        drugs: [
+          {
+            code: '612230032',
+            name: 'カルボシステイン錠500mg「トーワ」',
+            doseText: '3錠',
+            usageText: '1日3回朝昼夕食後 服用',
+            daysText: '7日分',
+          },
+          {
+            code: '612220055',
+            name: 'メジコン錠15mg',
+            doseText: '6錠',
+            usageText: '1日3回朝昼夕食後 服用',
+            daysText: '7日分',
+          },
+        ],
+        soapText: [
+          '【S】咳と痰が少し残っているとのこと。発熱はなし。',
+          '【O】処方元：あおぞら内科クリニック / カルボシステイン錠500mg 3錠、メジコン錠15mg 6錠',
+          '【A】急性上気道炎後の遷延性咳嗽傾向。眠気等の副作用なし。',
+          '【P】次回：夜間咳嗽や痰の切れ具合を確認し、必要時受診勧奨。',
+        ].join('\n'),
+      },
       defaultWorkflow: {
         checkedDrugs: {
           demo_06_d1: true,
@@ -162,6 +193,39 @@
         `NSIPS1,1,${TODAY.replace(/-/g, '')},1030`,
         '1,00001235,佐藤 健一 (サンプル),サトウ ケンイチ,1,19610722',
       ],
+      previousVisit: {
+        rxDate: daysAgo(28),
+        clinic: { name: 'みどり糖尿病内科', doctor: '高橋 健' },
+        drugs: [
+          {
+            code: '2492414G1',
+            name: 'インスリン グラルギンBS注ミリオペン',
+            doseText: '2本',
+            usageText: '1日1回朝食前 皮下注射',
+            daysText: '2本',
+          },
+          {
+            code: '622414501',
+            name: 'ジャディアンス錠10mg',
+            doseText: '1錠',
+            usageText: '1日1回朝食前',
+            daysText: '28日分',
+          },
+          {
+            code: '613390011',
+            name: 'バイアスピリン錠100mg',
+            doseText: '1錠',
+            usageText: '1日1回朝食後',
+            daysText: '28日分',
+          },
+        ],
+        soapText: [
+          '【S】「低血糖のふらつきはなく、毎日注射できている」とのこと。残薬なし。',
+          '【O】処方元：みどり糖尿病内科 / HbA1c 6.9% / バイアスピリン継続',
+          '【A】インスリン・SGLT2阻害薬・抗血栓薬ともにアドヒアランス良好。',
+          '【P】次回：HbA1c推移・低血糖エピソード・水分摂取状況と注射部位ローテーションを確認。',
+        ].join('\n'),
+      },
     },
     {
       id: 'demo_04',
@@ -212,6 +276,32 @@
       ],
       notes: [],
       rawLines: [],
+      previousVisit: {
+        rxDate: daysAgo(28),
+        clinic: { name: '中央循環器クリニック', doctor: '山本 誠' },
+        drugs: [
+          {
+            code: '622219702',
+            name: 'エリキュース錠2.5mg',
+            doseText: '2錠',
+            usageText: '1日2回朝夕食後',
+            daysText: '28日分',
+          },
+          {
+            code: '622051201',
+            name: 'アムロジピンOD錠5mg「トーワ」',
+            doseText: '1錠',
+            usageText: '1日1回朝食後',
+            daysText: '14日分',
+          },
+        ],
+        soapText: [
+          '【S】自宅血圧128/76前後で安定。歯肉出血やあざはなし。',
+          '【O】処方元：中央循環器クリニック / エリキュース錠2.5mg 2錠、アムロジピンOD錠5mg 1錠',
+          '【A】腎機能改善傾向。次回増量検討の可能性あり。',
+          '【P】次回：規格変更有無の確認、出血兆候（黒色便・鼻出血・皮下出血）を重点確認。',
+        ].join('\n'),
+      },
     },
     {
       id: 'demo_03',
@@ -323,6 +413,46 @@
       ],
       notes: [],
       rawLines: [],
+      previousVisit: {
+        rxDate: daysAgo(28),
+        clinic: { name: 'リウマチ膠原病クリニック', doctor: '中村 智子' },
+        drugs: [
+          {
+            code: '613990051',
+            name: 'メトトレキサートカプセル2mg「ファイザー」',
+            doseText: '4カプセル',
+            usageText: '週1回金曜朝食後',
+            daysText: '4週分',
+          },
+          {
+            code: '613390011',
+            name: 'バイアスピリン錠100mg',
+            doseText: '1錠',
+            usageText: '1日1回朝食後',
+            daysText: '28日分',
+          },
+          {
+            code: '612320102',
+            name: 'レバミピド錠100mg「オーツカ」',
+            doseText: '3錠',
+            usageText: '1日3回朝昼夕食後',
+            daysText: '28日分',
+          },
+          {
+            code: '611140812',
+            name: 'ロキソプロフェンNa錠60mg「サワイ」',
+            doseText: '3錠',
+            usageText: '1日3回毎食後',
+            daysText: '14日分',
+          },
+        ],
+        soapText: [
+          '【S】関節のこわばりは軽快。MTXは毎週金曜朝食後に誤りなく服用。',
+          '【O】処方元：リウマチ膠原病クリニック / ロキソプロフェン併用中',
+          '【A】NSAIDs併用による胃腸・腎負担およびMTX副作用に注意。',
+          '【P】次回：ロキソプロフェン終了有無・関節痛再燃の有無・発熱/口内炎の有無を確認。',
+        ].join('\n'),
+      },
     },
   ];
 

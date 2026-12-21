@@ -170,6 +170,284 @@
     },
   ];
 
+  const QUICK_VOICE_PHRASES = [
+    { id: 'qp_no_left', label: '残薬なし', section: 'S', text: '残薬なし。' },
+    { id: 'qp_bp_stable', label: '血圧安定', section: 'S', text: '血圧は安定している。' },
+    { id: 'qp_no_hypo', label: '低血糖症状なし', section: 'S', text: '低血糖症状の訴えなし。' },
+    { id: 'qp_no_bleed', label: '出血症状なし', section: 'S', text: '異常出血の症状なし。' },
+    { id: 'qp_no_ade', label: '副作用の訴えなし', section: 'S', text: '副作用の訴えなし。' },
+    { id: 'qp_inhaler', label: '吸入手技・うがい確認済', section: 'O', text: '吸入手技・うがい実施を確認済。' },
+    { id: 'qp_notebook', label: 'お薬手帳へ記載済', section: 'P', text: 'お薬手帳へ記載・貼付済。' },
+    { id: 'qp_doubt', label: '医師へ疑義照会済', section: 'A', text: '処方内容について処方医へ疑義照会済。' },
+    { id: 'qp_next', label: '次回経過確認予定', section: 'P', text: '次回：症状経過とアドヒアランスを確認予定。' },
+  ];
+
+  const S_PLACEHOLDER = '体調確認中（様子・訴えチップをタップして追記）';
+  const P_PLACEHOLDER = '各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。';
+
+  function normalizeVoiceTranscript(rawText) {
+    let s = String(rawText || '').trim();
+    if (!s) return '';
+    s = s
+      .replace(/句点/g, '。')
+      .replace(/読点/g, '、')
+      .replace(/改行/g, '\n');
+    // Remove spurious spaces inserted between Japanese characters by Web Speech API
+    s = s.replace(
+      /([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])\s+([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])/g,
+      '$1$2'
+    );
+    // Repeat once for adjacent single-char kana gaps
+    s = s.replace(
+      /([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])\s+([\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF])/g,
+      '$1$2'
+    );
+    return s.trim();
+  }
+
+  function parseSoapSections(soapText) {
+    const out = { S: '', O: '', A: '', P: '' };
+    const text = String(soapText || '').replace(/\r\n/g, '\n');
+    const regex = /【([SOAP])】/g;
+    const matches = [];
+    let m;
+    while ((m = regex.exec(text)) !== null) {
+      matches.push({ key: m[1], start: m.index, contentStart: regex.lastIndex });
+    }
+    if (matches.length === 0) {
+      out.S = text.trim();
+      return out;
+    }
+    for (let i = 0; i < matches.length; i++) {
+      const curr = matches[i];
+      const next = matches[i + 1];
+      const raw = text.slice(curr.contentStart, next ? next.start : text.length).trim();
+      out[curr.key] = out[curr.key] ? `${out[curr.key]}\n${raw}` : raw;
+    }
+    return out;
+  }
+
+  function formatSoapSections(sections) {
+    const s = sections || {};
+    return [
+      `【S】${String(s.S || '').trim()}`,
+      `【O】${String(s.O || '').trim()}`,
+      `【A】${String(s.A || '').trim()}`,
+      `【P】${String(s.P || '').trim()}`,
+    ].join('\n');
+  }
+
+  function insertTextIntoSoapSection(soapText, sectionKey, addition) {
+    const key = ['S', 'O', 'A', 'P'].includes(sectionKey) ? sectionKey : 'S';
+    const cleanAdd = String(addition || '').trim();
+    if (!cleanAdd) return String(soapText || '');
+    const sections = parseSoapSections(soapText);
+    const current = (sections[key] || '').trim();
+    if (
+      !current ||
+      (key === 'S' && current === S_PLACEHOLDER) ||
+      (key === 'P' && current === P_PLACEHOLDER)
+    ) {
+      sections[key] = cleanAdd;
+    } else {
+      sections[key] = `${current} ${cleanAdd}`;
+    }
+    return formatSoapSections(sections);
+  }
+
+  function toHalfWidthAscii(str) {
+    return String(str || '')
+      .replace(/[０-９Ａ-Ｚａ-ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+      .replace(/．/g, '.')
+      .replace(/％/g, '%')
+      .replace(/μ/g, 'u');
+  }
+
+  function normalizeDrugName(name) {
+    return toHalfWidthAscii(name)
+      .replace(/「[^」]*」/g, '')
+      .replace(/\([^)]*\)|（[^）]*）/g, '')
+      .replace(/[\s　]+/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function baseIngredientKey(name) {
+    return normalizeDrugName(name)
+      .replace(/\d+(?:\.\d+)?(?:mg|g|ml|l|ug|μg|%|単位|噴霧用|国際単位)/gi, '')
+      .replace(/(?:od錠|徐放錠|腸溶錠|糖衣錠|素錠|錠|カプセル|散|細粒|顆粒|ドライシロップ|シロップ|液|軟膏|クリーム|ゲル|テープ|パップ|点眼液|点鼻液|点耳液|配合|注|皮下注|ミリオペン|アテオス|フレックスペン|bs)+$/gi, '')
+      .replace(/\d+$/g, '')
+      .trim();
+  }
+
+  function extractStrengthLabel(name) {
+    const hw = toHalfWidthAscii(name);
+    const m = hw.match(/\d+(?:\.\d+)?\s*(?:mg|g|mL|ml|μg|ug|%|単位)/i);
+    return m ? m[0].replace(/\s+/g, '') : '';
+  }
+
+  function comparePrescriptions(currentRx, previousRx) {
+    if (!currentRx || !previousRx) return null;
+    const prevDrugs = (previousRx.drugs || []).slice();
+    const matchedPrevIndices = new Set();
+    const drugStatuses = {};
+    let doCount = 0;
+    let addedCount = 0;
+    let changedCount = 0;
+
+    for (const curr of currentRx.drugs || []) {
+      let matchIdx = -1;
+      let matchKind = 'exact';
+
+      const currNorm = normalizeDrugName(curr.name);
+      const currCode = String(curr.code || '').trim();
+
+      // Pass 1: exact drug code or normalized drug name
+      for (let i = 0; i < prevDrugs.length; i++) {
+        if (matchedPrevIndices.has(i)) continue;
+        const prev = prevDrugs[i];
+        const prevCode = String(prev.code || '').trim();
+        const prevNorm = normalizeDrugName(prev.name);
+        if ((currCode && prevCode && currCode === prevCode) || (currNorm && currNorm === prevNorm)) {
+          matchIdx = i;
+          matchKind = 'exact';
+          break;
+        }
+      }
+
+      // Pass 2: base ingredient key (strength/spec change)
+      if (matchIdx < 0) {
+        const currBase = baseIngredientKey(curr.name);
+        if (currBase && currBase.length >= 2) {
+          for (let i = 0; i < prevDrugs.length; i++) {
+            if (matchedPrevIndices.has(i)) continue;
+            const prevBase = baseIngredientKey(prevDrugs[i].name);
+            if (prevBase && prevBase === currBase) {
+              matchIdx = i;
+              matchKind = 'ingredient';
+              break;
+            }
+          }
+        }
+      }
+
+      if (matchIdx < 0) {
+        drugStatuses[curr.id] = { status: 'added', label: '新規', details: [] };
+        addedCount++;
+        continue;
+      }
+
+      matchedPrevIndices.add(matchIdx);
+      const prev = prevDrugs[matchIdx];
+      const details = [];
+
+      if (matchKind === 'ingredient') {
+        const prevStr = extractStrengthLabel(prev.name);
+        const currStr = extractStrengthLabel(curr.name);
+        if (prevStr && currStr && prevStr !== currStr) {
+          details.push(`規格: ${prevStr}→${currStr}`);
+        } else if (normalizeDrugName(prev.name) !== currNorm) {
+          details.push(`規格変更`);
+        }
+      }
+
+      const prevDose = String(prev.doseText || '').replace(/\s+/g, '');
+      const currDose = String(curr.doseText || '').replace(/\s+/g, '');
+      if (prevDose && currDose && prevDose !== currDose) {
+        details.push(`用量: ${prev.doseText}→${curr.doseText}`);
+      }
+
+      const prevDays = String(prev.daysText || '').replace(/\s+/g, '');
+      const currDays = String(curr.daysText || '').replace(/\s+/g, '');
+      if (prevDays && currDays && prevDays !== currDays) {
+        details.push(`日数: ${prev.daysText}→${curr.daysText}`);
+      }
+
+      const prevUsage = String(prev.usageText || '').replace(/[\s　]+/g, '');
+      const currUsage = String(curr.usageText || '').replace(/[\s　]+/g, '');
+      if (prevUsage && currUsage && prevUsage !== currUsage) {
+        details.push('用法変更');
+      }
+
+      if (details.length > 0) {
+        drugStatuses[curr.id] = {
+          status: 'changed',
+          label: `変更(${details.join('・')})`,
+          details,
+          previousDrug: prev,
+        };
+        changedCount++;
+      } else {
+        drugStatuses[curr.id] = {
+          status: 'do',
+          label: 'Do',
+          details: [],
+          previousDrug: prev,
+        };
+        doCount++;
+      }
+    }
+
+    const removedDrugs = prevDrugs.filter((_, idx) => !matchedPrevIndices.has(idx));
+    const isDoPrescription = addedCount === 0 && changedCount === 0 && removedDrugs.length === 0;
+    let summaryLabel = '完全Do処方（変更なし）';
+    if (!isDoPrescription) {
+      const parts = [];
+      if (addedCount > 0) parts.push(`新規${addedCount}`);
+      if (changedCount > 0) parts.push(`変更${changedCount}`);
+      if (removedDrugs.length > 0) parts.push(`中止${removedDrugs.length}`);
+      summaryLabel = `変更あり（${parts.join('・')}）`;
+    }
+
+    return {
+      previousRx,
+      drugStatuses,
+      removedDrugs,
+      isDoPrescription,
+      doCount,
+      addedCount,
+      changedCount,
+      summaryLabel,
+    };
+  }
+
+  function findPreviousPrescription(currentRx, allPrescriptions) {
+    if (!currentRx) return null;
+    const currKey = `${currentRx.rxDate || ''} ${currentRx.receptionTime || ''} ${currentRx.receivedAt || ''}`;
+    const currPid = String(currentRx.patient?.id || '').trim();
+    const isMaskedPid = currPid.includes('*');
+    const currName = String(currentRx.patient?.name || '').replace(/[\s　]+/g, '').trim();
+    const isMaskedName = currName.includes('○');
+
+    const candidates = (allPrescriptions || []).filter((rx) => {
+      if (!rx || rx.id === currentRx.id) return false;
+      if (rx.eventType === '取消') return false;
+      const rxKey = `${rx.rxDate || ''} ${rx.receptionTime || ''} ${rx.receivedAt || ''}`;
+      if (rxKey >= currKey) return false;
+
+      const pid = String(rx.patient?.id || '').trim();
+      const name = String(rx.patient?.name || '').replace(/[\s　]+/g, '').trim();
+      if (currPid && pid && !isMaskedPid && !pid.includes('*') && currPid === pid) {
+        return true;
+      }
+      if (currName && name && !isMaskedName && !name.includes('○') && currName === name) {
+        return true;
+      }
+      return false;
+    });
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => {
+        const ka = `${a.rxDate || ''} ${a.receptionTime || ''} ${a.receivedAt || ''}`;
+        const kb = `${b.rxDate || ''} ${b.receptionTime || ''} ${b.receivedAt || ''}`;
+        return kb.localeCompare(ka);
+      });
+      return candidates[0];
+    }
+
+    return currentRx.previousVisit || null;
+  }
+
   function analyzePrescription(rx) {
     const badges = [];
     const seen = new Set();
@@ -281,7 +559,7 @@
     if (!rx) return rx;
     const rawAgeCat = String(rx.patient?.ageCategory || '成人');
     const broadAge = rawAgeCat.replace(/\s*\(\d+歳\)/, '') || '成人';
-    return {
+    const out = {
       ...rx,
       patient: {
         ...(rx.patient || {}),
@@ -297,6 +575,27 @@
       },
       rawLines: maskRawLines(rx.rawLines),
     };
+    if (rx.previousVisit) {
+      out.previousVisit = {
+        ...rx.previousVisit,
+        patient: rx.previousVisit.patient
+          ? {
+              ...rx.previousVisit.patient,
+              id: maskPatientId(rx.previousVisit.patient.id),
+              name: maskPersonName(rx.previousVisit.patient.name),
+              kana: maskPersonName(rx.previousVisit.patient.kana),
+              birthDate: rx.previousVisit.patient.birthDate ? '****-**-**' : '',
+            }
+          : undefined,
+        clinic: rx.previousVisit.clinic
+          ? {
+              ...rx.previousVisit.clinic,
+              doctor: rx.previousVisit.clinic.doctor ? '担当Dr (匿名化)' : '',
+            }
+          : rx.previousVisit.clinic,
+      };
+    }
+    return out;
   }
 
   function applyStablePreset(rx, currentWorkflow, options) {
@@ -343,23 +642,22 @@
 
   function buildSoapDraft(rx, state, options) {
     const opts = options || {};
-    const selectedS = (state.selectedS || [])
+    const st = state || {};
+    const selectedS = (st.selectedS || [])
       .map((id) => S_CHIPS.find((c) => c.id === id))
       .filter(Boolean);
-    const selectedOP = (state.selectedOP || [])
+    const selectedOP = (st.selectedOP || [])
       .map((id) => OP_CHIPS.find((c) => c.id === id))
       .filter(Boolean);
-    const checkedKasan = (state.checkedKasan || [])
+    const checkedKasan = (st.checkedKasan || [])
       .map((id) => KASAN_DEFINITIONS.find((k) => k.id === id))
       .filter(Boolean);
 
     const analysis = analyzePrescription(rx);
-    const checkedCount = Object.values(state.checkedDrugs || {}).filter(Boolean).length;
+    const checkedCount = Object.values(st.checkedDrugs || {}).filter(Boolean).length;
     const totalCount = (rx.drugs || []).length;
 
-    const sLines = selectedS.length
-      ? selectedS.map((c) => c.text)
-      : ['体調確認中（様子・訴えチップをタップして追記）'];
+    const sLines = selectedS.length ? selectedS.map((c) => c.text) : [S_PLACEHOLDER];
 
     const doctorLabel =
       !opts.privacyMode && rx.clinic?.doctor ? `（${rx.clinic.doctor}）` : '';
@@ -368,10 +666,37 @@
       `処方元：${rx.clinic?.name || '医療機関'}${doctorLabel}`,
       `処方内容：${(rx.drugs || []).map((d) => `${d.name} ${d.doseText}`).join('、')}`,
       `処方監査：${checkedCount}/${totalCount}品目確認${checkedCount === totalCount && totalCount > 0 ? '済' : '中'}`,
-      ...selectedOP.map((c) => c.oText),
     ];
 
+    const vitals = st.vitals || {};
+    const vitalParts = [];
+    if (String(vitals.bp || '').trim()) vitalParts.push(`血圧${String(vitals.bp).trim()}`);
+    if (String(vitals.hba1c || '').trim()) vitalParts.push(`HbA1c ${String(vitals.hba1c).trim()}`);
+    if (String(vitals.weight || '').trim()) vitalParts.push(`体重${String(vitals.weight).trim()}`);
+    if (String(vitals.leftover || '').trim()) vitalParts.push(`残薬${String(vitals.leftover).trim()}`);
+    if (vitalParts.length > 0) {
+      oLines.push(`確認値：${vitalParts.join('・')}`);
+    }
+
+    if (opts.diff && opts.diff.previousRx) {
+      const prevDate = opts.diff.previousRx.rxDate || '前回';
+      if (opts.diff.isDoPrescription) {
+        oLines.push(`前回比較：前回(${prevDate})と同内容（Do処方）`);
+      } else {
+        const diffParts = [];
+        if (opts.diff.addedCount > 0) diffParts.push(`新規${opts.diff.addedCount}`);
+        if (opts.diff.changedCount > 0) diffParts.push(`変更${opts.diff.changedCount}`);
+        if (opts.diff.removedDrugs.length > 0) diffParts.push(`今回なし${opts.diff.removedDrugs.length}`);
+        oLines.push(`前回比較(${prevDate})：${diffParts.join(' / ')}`);
+      }
+    }
+
+    oLines.push(...selectedOP.map((c) => c.oText));
+
     const aLines = [];
+    if (opts.diff && !opts.diff.isDoPrescription) {
+      aLines.push('前回処方から変更あり（新規・変更薬剤の効果・副作用・用法を重点確認）。');
+    }
     if (analysis.badges.length > 0) {
       aLines.push(`ハイリスク・注意薬検出：${analysis.badges.map((b) => b.label).join('／')}`);
       analysis.badges.forEach((b) => aLines.push(`・${b.soapHint}`));
@@ -382,9 +707,7 @@
       aLines.push(k.evidenceText);
     });
 
-    const pLines = selectedOP.length
-      ? selectedOP.map((c) => c.pText)
-      : ['各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。'];
+    const pLines = selectedOP.length ? selectedOP.map((c) => c.pText) : [P_PLACEHOLDER];
 
     const nextPlans = analysis.badges.map((b) => b.nextPlan).filter(Boolean);
     if (nextPlans.length > 0) {
@@ -406,6 +729,14 @@
     KASAN_DEFINITIONS,
     S_CHIPS,
     OP_CHIPS,
+    QUICK_VOICE_PHRASES,
+    normalizeVoiceTranscript,
+    parseSoapSections,
+    formatSoapSections,
+    insertTextIntoSoapSection,
+    normalizeDrugName,
+    comparePrescriptions,
+    findPreviousPrescription,
     analyzePrescription,
     detectKasanCandidates,
     applyStablePreset,

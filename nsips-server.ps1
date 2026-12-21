@@ -3,6 +3,7 @@
   [string]$OutboxDir = "",
   [string]$SsdDir = "",
   [int]$Port = 3000,
+  [int]$MaxFiles = 120,
   [switch]$PickFolder
 )
 
@@ -12,7 +13,7 @@ $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if ($PickFolder) {
   Add-Type -AssemblyName System.Windows.Forms
   $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-  $dlg.Description = "レセコンが出力する NSIPS フォルダを選択してください"
+  $dlg.Description = "レセコンが出力する NSIPS / SIPS1 フォルダを選択してください"
   if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     $NsipsDir = $dlg.SelectedPath
   }
@@ -21,6 +22,8 @@ if ($PickFolder) {
 if ([string]::IsNullOrWhiteSpace($NsipsDir)) {
   if ($env:NSIPS_DIR -and (Test-Path $env:NSIPS_DIR)) {
     $NsipsDir = $env:NSIPS_DIR
+  } elseif (Test-Path "C:\SIPS1") {
+    $NsipsDir = "C:\SIPS1"
   } elseif (Test-Path "C:\NSIPS") {
     $NsipsDir = "C:\NSIPS"
   } else {
@@ -28,7 +31,7 @@ if ([string]::IsNullOrWhiteSpace($NsipsDir)) {
   }
 }
 
-$NsipsDir = (Resolve-Path $NsipsDir).Path
+$NsipsDir = (Resolve-Path -LiteralPath $NsipsDir).ProviderPath
 if ([string]::IsNullOrWhiteSpace($OutboxDir)) {
   $OutboxDir = if ($env:OUTBOX_DIR) { $env:OUTBOX_DIR } else { Join-Path $NsipsDir "OUTBOX" }
 }
@@ -50,6 +53,9 @@ if (Test-Path $StateFile) {
     }
   } catch {}
 }
+
+$script:FileCache = @{}
+$script:TotalFiles = 0
 
 function Save-WorkflowState {
   try {
@@ -92,29 +98,66 @@ function Get-WatchDirs {
   return $dirs
 }
 
-function Read-NsipsFiles {
-  $results = @()
-  $seenIds = @{}
+function Read-NsipsFiles([int]$Limit = 120, [string]$DateFilter = "") {
+  if ($Limit -lt 1) { $Limit = 1 }
+  if ($Limit -gt 500) { $Limit = 500 }
+
+  $allFiles = @()
   foreach ($dir in (Get-WatchDirs)) {
-    $files = Get-ChildItem -Path $dir -File -ErrorAction SilentlyContinue | Where-Object {
+    $found = Get-ChildItem -Path $dir -File -ErrorAction SilentlyContinue | Where-Object {
       $_.Extension -match '^\.(txt|csv|dat|nsips)$' -and -not $_.Name.StartsWith('.') -and -not $_.Name.StartsWith('~$') -and $_.Length -gt 0
     }
-    foreach ($f in $files) {
-      $id = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
-      if ($seenIds.ContainsKey($id)) { continue }
-      $seenIds[$id] = $true
+    if ($found) {
+      $allFiles += $found
+    }
+  }
+
+  $script:TotalFiles = $allFiles.Count
+  if ($allFiles.Count -eq 0) {
+    return @()
+  }
+
+  $sorted = $allFiles | Sort-Object -Property LastWriteTimeUtc -Descending
+
+  $cleanDate = ([string]$DateFilter) -replace '[^\d]', ''
+  if ($cleanDate.Length -eq 8) {
+    $sorted = $sorted | Where-Object {
+      ($_.Name -like "*$cleanDate*") -or ($_.LastWriteTime.ToString("yyyyMMdd") -eq $cleanDate)
+    }
+  }
+
+  if ($script:FileCache.Count -gt 600) {
+    $script:FileCache.Clear()
+  }
+
+  $results = @()
+  $seenIds = @{}
+  foreach ($f in $sorted) {
+    $id = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
+    if ($seenIds.ContainsKey($id)) { continue }
+    $seenIds[$id] = $true
+
+    $cacheKey = "$($f.FullName)|$($f.LastWriteTimeUtc.Ticks)|$($f.Length)"
+    if ($script:FileCache.ContainsKey($cacheKey)) {
+      $results += $script:FileCache[$cacheKey]
+    } else {
       try {
         $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
         $text = Decode-NsipsBytes $bytes
-        $results += [ordered]@{
+        $entry = [ordered]@{
           id         = $id
           fileName   = $f.Name
           receivedAt = $f.LastWriteTimeUtc.ToString("o")
           text       = $text
         }
+        $script:FileCache[$cacheKey] = $entry
+        $results += $entry
       } catch {}
     }
+
+    if ($results.Count -ge $Limit) { break }
   }
+
   return $results
 }
 
@@ -166,10 +209,11 @@ $ips = Get-LocalLanIps
 Write-Host "====================================================" -ForegroundColor Cyan
 Write-Host "  Lily iPad コネクト (Windows標準 PowerShell版)" -ForegroundColor Green
 Write-Host "====================================================" -ForegroundColor Cyan
-Write-Host "  監視フォルダ : $NsipsDir"
-Write-Host "  ローカルURL  : http://localhost:$Port"
+Write-Host "  監視フォルダ   : $NsipsDir"
+Write-Host "  対象ファイル数 : 直近最大 $MaxFiles 件ずつ読込"
+Write-Host "  ローカルURL    : http://localhost:$Port"
 foreach ($ip in $ips) {
-  Write-Host "  iPad LAN URL : http://${ip}:$Port" -ForegroundColor Green
+  Write-Host "  iPad LAN URL   : http://${ip}:$Port" -ForegroundColor Green
 }
 Write-Host "  終了するには Ctrl+C を押してください"
 Write-Host "====================================================" -ForegroundColor Cyan
@@ -181,170 +225,190 @@ try {
     $ctx = $listener.GetContext()
     $req = $ctx.Request
     $res = $ctx.Response
-    $path = $req.Url.AbsolutePath
+    try {
+      $path = $req.Url.AbsolutePath
 
-    if ($req.HttpMethod -eq "OPTIONS") {
-      $res.StatusCode = 204
-      $res.Headers["Access-Control-Allow-Origin"] = "*"
-      $res.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-      $res.Headers["Access-Control-Allow-Headers"] = "Content-Type"
-      $res.OutputStream.Close()
-      continue
-    }
-
-    if ($path -eq "/api/health" -and $req.HttpMethod -eq "GET") {
-      $files = Read-NsipsFiles
-      Send-Json $res 200 ([ordered]@{
-        ok        = $true
-        mode      = "live"
-        sse       = $false
-        pollMs    = 1500
-        nsipsDir  = $NsipsDir
-        outboxDir = $OutboxDir
-        ssdDir    = $SsdDir
-        watchDirs = @(Get-WatchDirs)
-        count     = $files.Count
-        localIps  = @($ips)
-      })
-      continue
-    }
-
-    if ($path -eq "/api/prescriptions" -and $req.HttpMethod -eq "GET") {
-      $files = Read-NsipsFiles
-      Send-Json $res 200 ([ordered]@{
-        ok            = $true
-        nsipsDir      = $NsipsDir
-        outboxDir     = $OutboxDir
-        ssdDir        = $SsdDir
-        rawFiles      = @($files)
-        workflowState = $WorkflowState
-      })
-      continue
-    }
-
-    if ($path -match '^/api/prescriptions/([^/]+)/state$' -and $req.HttpMethod -eq "POST") {
-      $id = [System.Uri]::UnescapeDataString($Matches[1])
-      $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-      $bodyText = $reader.ReadToEnd()
-      $reader.Close()
-      $bodyObj = $bodyText | ConvertFrom-Json
-      $WorkflowState[$id] = $bodyObj
-      Save-WorkflowState
-      Send-Json $res 200 ([ordered]@{ ok = $true; id = $id; workflow = $bodyObj })
-      continue
-    }
-
-    if ($path -eq "/api/export-yakureki" -and $req.HttpMethod -eq "POST") {
-      $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-      $bodyText = $reader.ReadToEnd()
-      $reader.Close()
-      $bodyObj = $bodyText | ConvertFrom-Json
-      $safeId = ([string]$bodyObj.id) -replace '[^\w.-]', '_'
-      if ([string]::IsNullOrWhiteSpace($safeId)) { $safeId = "rx_$(Get-Date -Format 'yyyyMMddHHmmss')" }
-
-      $czkData = Join-Path $OutboxDir "JAHISCZK\DATA"
-      $czkIdx = Join-Path $OutboxDir "JAHISCZK\INDEX"
-      New-Item -ItemType Directory -Path $czkData -Force | Out-Null
-      New-Item -ItemType Directory -Path $czkIdx -Force | Out-Null
-
-      $sjis = [System.Text.Encoding]::GetEncoding(932)
-      $czkPath = Join-Path $czkData "CZK_${safeId}.csv"
-      $idxPath = Join-Path $czkIdx "IDX_CZK_${safeId}.csv"
-      $txtPath = Join-Path $OutboxDir "SOAP_${safeId}.txt"
-
-      if ($bodyObj.jahisCsv) {
-        [System.IO.File]::WriteAllText($czkPath, [string]$bodyObj.jahisCsv, $sjis)
-      }
-      if ($bodyObj.indexLine) {
-        [System.IO.File]::WriteAllText($idxPath, [string]$bodyObj.indexLine, $sjis)
-      }
-      if ($bodyObj.yakurekiText) {
-        [System.IO.File]::WriteAllText($txtPath, [string]$bodyObj.yakurekiText, [System.Text.UTF8Encoding]::new($false))
+      if ($req.HttpMethod -eq "OPTIONS") {
+        $res.StatusCode = 204
+        $res.Headers["Access-Control-Allow-Origin"] = "*"
+        $res.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        $res.Headers["Access-Control-Allow-Headers"] = "Content-Type"
+        $res.OutputStream.Close()
+        continue
       }
 
-      $written = @($czkPath, $txtPath)
-      if (-not [string]::IsNullOrWhiteSpace($SsdDir)) {
-        $ym = Get-Date -Format "yyyy-MM"
-        $ssdMonth = Join-Path $SsdDir $ym
-        New-Item -ItemType Directory -Path $ssdMonth -Force | Out-Null
-        $ssdCsv = Join-Path $ssdMonth "CZK_${safeId}.csv"
-        $ssdTxt = Join-Path $ssdMonth "SOAP_${safeId}.txt"
-        if ($bodyObj.jahisCsv) { [System.IO.File]::WriteAllText($ssdCsv, [string]$bodyObj.jahisCsv, $sjis) }
-        if ($bodyObj.yakurekiText) { [System.IO.File]::WriteAllText($ssdTxt, [string]$bodyObj.yakurekiText, [System.Text.UTF8Encoding]::new($false)) }
-        $written += @($ssdCsv, $ssdTxt)
+      if ($path -eq "/api/health" -and $req.HttpMethod -eq "GET") {
+        $files = Read-NsipsFiles -Limit $MaxFiles
+        Send-Json $res 200 ([ordered]@{
+          ok         = $true
+          mode       = "live"
+          sse        = $false
+          pollMs     = 1500
+          nsipsDir   = $NsipsDir
+          outboxDir  = $OutboxDir
+          ssdDir     = $SsdDir
+          watchDirs  = @(Get-WatchDirs)
+          count      = @($files).Count
+          totalFiles = $script:TotalFiles
+          localIps   = @($ips)
+        })
+        continue
       }
 
-      Send-Json $res 200 ([ordered]@{ ok = $true; outboxDir = $OutboxDir; ssdDir = $SsdDir; files = $written })
-      continue
-    }
-
-    if ($path -eq "/api/simulate" -and $req.HttpMethod -eq "POST") {
-      $simCounter++
-      $now = Get-Date
-      $ymd = $now.ToString("yyyyMMdd")
-      $hm = $now.ToString("HHmm")
-      $targetDir = Join-Path $NsipsDir "DATA"
-      if (-not (Test-Path $targetDir)) { $targetDir = $NsipsDir }
-      $fname = "${ymd}${hm}_${simCounter}.txt"
-      $lines = @(
-        "NSIPS1,1,$ymd,$hm",
-        "1,00009$simCounter,伊藤 美和 (テスト),イトウ ミワ,2,19780514",
-        "2,$simCounter,$ymd,$hm,さくら循環器内科,1310001,小林 誠,循環器内科",
-        "3,1,内服,1日2回朝夕食後,14,日分",
-        "4,1,1,622219701,エリキュース錠5mg,2,錠",
-        "3,2,内服,1日1回朝食後,14,日分",
-        "4,2,1,622051201,アムロジピンOD錠5mg,1,錠"
-      )
-      $sjis = [System.Text.Encoding]::GetEncoding(932)
-      [System.IO.File]::WriteAllText((Join-Path $targetDir $fname), ($lines -join "`r`n") + "`r`n", $sjis)
-      Send-Json $res 200 ([ordered]@{ ok = $true; fileName = $fname })
-      continue
-    }
-
-    if ($path -eq "/api/config" -and $req.HttpMethod -eq "POST") {
-      $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-      $bodyText = $reader.ReadToEnd()
-      $reader.Close()
-      $bodyObj = $bodyText | ConvertFrom-Json
-      if ($bodyObj.nsipsDir) {
-        if (-not (Test-Path $bodyObj.nsipsDir -PathType Container)) {
-          Send-Json $res 400 ([ordered]@{ ok = $false; error = "指定フォルダが見つかりません" })
-          continue
+      if ($path -eq "/api/prescriptions" -and $req.HttpMethod -eq "GET") {
+        $limitVal = $MaxFiles
+        $rawLimit = $req.QueryString["limit"]
+        if ($rawLimit) {
+          $parsedLimit = 0
+          if ([int]::TryParse($rawLimit, [ref]$parsedLimit)) {
+            $limitVal = $parsedLimit
+          }
         }
-        $NsipsDir = (Resolve-Path $bodyObj.nsipsDir).Path
+        $dateVal = [string]$req.QueryString["date"]
+        $files = Read-NsipsFiles -Limit $limitVal -DateFilter $dateVal
+        Send-Json $res 200 ([ordered]@{
+          ok            = $true
+          nsipsDir      = $NsipsDir
+          outboxDir     = $OutboxDir
+          ssdDir        = $SsdDir
+          totalFiles    = $script:TotalFiles
+          rawFiles      = @($files)
+          workflowState = $WorkflowState
+        })
+        continue
       }
-      if ($bodyObj.outboxDir) {
-        $OutboxDir = [string]$bodyObj.outboxDir
-        New-Item -ItemType Directory -Path $OutboxDir -Force | Out-Null
+
+      if ($path -match '^/api/prescriptions/([^/]+)/state$' -and $req.HttpMethod -eq "POST") {
+        $id = [System.Uri]::UnescapeDataString($Matches[1])
+        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+        $bodyText = $reader.ReadToEnd()
+        $reader.Close()
+        $bodyObj = $bodyText | ConvertFrom-Json
+        $WorkflowState[$id] = $bodyObj
+        Save-WorkflowState
+        Send-Json $res 200 ([ordered]@{ ok = $true; id = $id; workflow = $bodyObj })
+        continue
       }
-      if ($null -ne $bodyObj.ssdDir) {
-        $SsdDir = [string]$bodyObj.ssdDir
+
+      if ($path -eq "/api/export-yakureki" -and $req.HttpMethod -eq "POST") {
+        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+        $bodyText = $reader.ReadToEnd()
+        $reader.Close()
+        $bodyObj = $bodyText | ConvertFrom-Json
+        $safeId = ([string]$bodyObj.id) -replace '[^\w.-]', '_'
+        if ([string]::IsNullOrWhiteSpace($safeId)) { $safeId = "rx_$(Get-Date -Format 'yyyyMMddHHmmss')" }
+
+        $czkData = Join-Path $OutboxDir "JAHISCZK\DATA"
+        $czkIdx = Join-Path $OutboxDir "JAHISCZK\INDEX"
+        New-Item -ItemType Directory -Path $czkData -Force | Out-Null
+        New-Item -ItemType Directory -Path $czkIdx -Force | Out-Null
+
+        $sjis = [System.Text.Encoding]::GetEncoding(932)
+        $czkPath = Join-Path $czkData "CZK_${safeId}.csv"
+        $idxPath = Join-Path $czkIdx "IDX_CZK_${safeId}.csv"
+        $txtPath = Join-Path $OutboxDir "SOAP_${safeId}.txt"
+
+        if ($bodyObj.jahisCsv) {
+          [System.IO.File]::WriteAllText($czkPath, [string]$bodyObj.jahisCsv, $sjis)
+        }
+        if ($bodyObj.indexLine) {
+          [System.IO.File]::WriteAllText($idxPath, [string]$bodyObj.indexLine, $sjis)
+        }
+        if ($bodyObj.yakurekiText) {
+          [System.IO.File]::WriteAllText($txtPath, [string]$bodyObj.yakurekiText, [System.Text.UTF8Encoding]::new($false))
+        }
+
+        $written = @($czkPath, $txtPath)
         if (-not [string]::IsNullOrWhiteSpace($SsdDir)) {
-          New-Item -ItemType Directory -Path $SsdDir -Force | Out-Null
+          $ym = Get-Date -Format "yyyy-MM"
+          $ssdMonth = Join-Path $SsdDir $ym
+          New-Item -ItemType Directory -Path $ssdMonth -Force | Out-Null
+          $ssdCsv = Join-Path $ssdMonth "CZK_${safeId}.csv"
+          $ssdTxt = Join-Path $ssdMonth "SOAP_${safeId}.txt"
+          if ($bodyObj.jahisCsv) { [System.IO.File]::WriteAllText($ssdCsv, [string]$bodyObj.jahisCsv, $sjis) }
+          if ($bodyObj.yakurekiText) { [System.IO.File]::WriteAllText($ssdTxt, [string]$bodyObj.yakurekiText, [System.Text.UTF8Encoding]::new($false)) }
+          $written += @($ssdCsv, $ssdTxt)
         }
+
+        Send-Json $res 200 ([ordered]@{ ok = $true; outboxDir = $OutboxDir; ssdDir = $SsdDir; files = $written })
+        continue
       }
-      $files = Read-NsipsFiles
-      Send-Json $res 200 ([ordered]@{ ok = $true; nsipsDir = $NsipsDir; outboxDir = $OutboxDir; ssdDir = $SsdDir; count = $files.Count })
-      continue
-    }
 
-    # Static file handler
-    $rel = if ($path -eq "/") { "index.html" } else { $path.TrimStart('/') -replace '/', '\' }
-    $full = [System.IO.Path]::GetFullPath((Join-Path $RootDir $rel))
-    if (-not $full.StartsWith($RootDir) -or -not (Test-Path $full -PathType Leaf)) {
-      $res.StatusCode = 404
+      if ($path -eq "/api/simulate" -and $req.HttpMethod -eq "POST") {
+        $simCounter++
+        $now = Get-Date
+        $ymd = $now.ToString("yyyyMMdd")
+        $hm = $now.ToString("HHmm")
+        $targetDir = Join-Path $NsipsDir "DATA"
+        if (-not (Test-Path $targetDir)) { $targetDir = $NsipsDir }
+        $fname = "${ymd}${hm}_${simCounter}.txt"
+        $lines = @(
+          "NSIPS1,1,$ymd,$hm",
+          "1,00009$simCounter,伊藤 美和 (テスト),イトウ ミワ,2,19780514",
+          "2,$simCounter,$ymd,$hm,さくら循環器内科,1310001,小林 誠,循環器内科",
+          "3,1,内服,1日2回朝夕食後,14,日分",
+          "4,1,1,622219701,エリキュース錠5mg,2,錠",
+          "3,2,内服,1日1回朝食後,14,日分",
+          "4,2,1,622051201,アムロジピンOD錠5mg,1,錠"
+        )
+        $sjis = [System.Text.Encoding]::GetEncoding(932)
+        [System.IO.File]::WriteAllText((Join-Path $targetDir $fname), ($lines -join "`r`n") + "`r`n", $sjis)
+        Send-Json $res 200 ([ordered]@{ ok = $true; fileName = $fname })
+        continue
+      }
+
+      if ($path -eq "/api/config" -and $req.HttpMethod -eq "POST") {
+        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+        $bodyText = $reader.ReadToEnd()
+        $reader.Close()
+        $bodyObj = $bodyText | ConvertFrom-Json
+        if ($bodyObj.nsipsDir) {
+          if (-not (Test-Path $bodyObj.nsipsDir -PathType Container)) {
+            Send-Json $res 400 ([ordered]@{ ok = $false; error = "指定フォルダが見つかりません" })
+            continue
+          }
+          $NsipsDir = (Resolve-Path -LiteralPath $bodyObj.nsipsDir).ProviderPath
+          $script:FileCache.Clear()
+        }
+        if ($bodyObj.outboxDir) {
+          $OutboxDir = [string]$bodyObj.outboxDir
+          New-Item -ItemType Directory -Path $OutboxDir -Force | Out-Null
+        }
+        if ($null -ne $bodyObj.ssdDir) {
+          $SsdDir = [string]$bodyObj.ssdDir
+          if (-not [string]::IsNullOrWhiteSpace($SsdDir)) {
+            New-Item -ItemType Directory -Path $SsdDir -Force | Out-Null
+          }
+        }
+        $files = Read-NsipsFiles -Limit $MaxFiles
+        Send-Json $res 200 ([ordered]@{ ok = $true; nsipsDir = $NsipsDir; outboxDir = $OutboxDir; ssdDir = $SsdDir; count = @($files).Count; totalFiles = $script:TotalFiles })
+        continue
+      }
+
+      # Static file handler
+      $rel = if ($path -eq "/") { "index.html" } else { $path.TrimStart('/') -replace '/', '\' }
+      $full = [System.IO.Path]::GetFullPath((Join-Path $RootDir $rel))
+      if (-not $full.StartsWith($RootDir) -or -not (Test-Path $full -PathType Leaf)) {
+        $res.StatusCode = 404
+        $res.OutputStream.Close()
+        continue
+      }
+
+      $ext = [System.IO.Path]::GetExtension($full)
+      $res.StatusCode = 200
+      $res.ContentType = Get-MimeType $ext
+      $res.Headers["Cache-Control"] = "no-cache"
+      $bytes = [System.IO.File]::ReadAllBytes($full)
+      $res.ContentLength64 = $bytes.Length
+      $res.OutputStream.Write($bytes, 0, $bytes.Length)
       $res.OutputStream.Close()
-      continue
+    } catch {
+      Write-Host "[ERR] $($_.Exception.Message)" -ForegroundColor Red
+      try {
+        $res.StatusCode = 500
+        $res.OutputStream.Close()
+      } catch {}
     }
-
-    $ext = [System.IO.Path]::GetExtension($full)
-    $res.StatusCode = 200
-    $res.ContentType = Get-MimeType $ext
-    $res.Headers["Cache-Control"] = "no-cache"
-    $bytes = [System.IO.File]::ReadAllBytes($full)
-    $res.ContentLength64 = $bytes.Length
-    $res.OutputStream.Write($bytes, 0, $bytes.Length)
-    $res.OutputStream.Close()
   }
 } finally {
   $listener.Stop()

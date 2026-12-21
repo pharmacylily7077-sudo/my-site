@@ -131,6 +131,9 @@
         (d, i) => `  ${i + 1}. ${d.name} ${d.doseText} / ${d.usageText} ${d.daysText}`.trim()
       ),
       `状態: ${wf.status || '未監査'}`,
+      ...((wf.handwritingStrokes || []).length > 0
+        ? [`手書きメモ: あり (${wf.handwritingStrokes.length}ストローク)`]
+        : []),
       `----------------------------------------`,
       wf.soapText || '',
       `========================================`,

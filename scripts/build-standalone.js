@@ -12,6 +12,7 @@ const jsFiles = [
   'js/clinical-rules.js',
   'js/jahis-export.js',
   'js/demo-data.js',
+  'js/ipad-input.js',
   'js/app.js',
 ];
 
@@ -26,11 +27,18 @@ let standalone = html.replace(
   '<link rel="stylesheet" href="css/app.css">',
   () => `<style>\n${css}\n</style>`
 );
+if (standalone === html) {
+  throw new Error('Failed to inline css/app.css into standalone HTML');
+}
 
+const beforeJs = standalone;
 standalone = standalone.replace(
-  /\s*<script src="js\/nsips-parser\.js"><\/script>\s*<script src="js\/clinical-rules\.js"><\/script>\s*<script src="js\/jahis-export\.js"><\/script>\s*<script src="js\/demo-data\.js"><\/script>\s*<script src="js\/app\.js"><\/script>/,
+  /\s*<script src="js\/nsips-parser\.js"><\/script>\s*<script src="js\/clinical-rules\.js"><\/script>\s*<script src="js\/jahis-export\.js"><\/script>\s*<script src="js\/demo-data\.js"><\/script>\s*<script src="js\/ipad-input\.js"><\/script>\s*<script src="js\/app\.js"><\/script>/,
   () => `\n  <script>\n${bundledJs}\n  </script>`
 );
+if (standalone === beforeJs) {
+  throw new Error('Failed to inline JS bundle into standalone HTML');
+}
 
 const outPath = path.join(ROOT, 'lily-ipad-connect.html');
 fs.writeFileSync(outPath, standalone, 'utf8');

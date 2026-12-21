@@ -126,8 +126,56 @@ async function run() {
     assert(fs.existsSync(path.join(ssdDir, '2026-12', 'CZK_202612211055_09.csv')));
     assert(fs.existsSync(path.join(ssdDir, 'yakureki-archive.jsonl')));
 
+    // 6. Verify totalFiles & maxFiles capping
+    assert.strictEqual(health.totalFiles, 1);
+    const listRes = await fetch(`${baseUrl}/api/prescriptions`);
+    const listJson = await listRes.json();
+    assert.strictEqual(listJson.totalFiles, 2);
+
     sseReq.destroy();
-    console.log('✓ test-server.js passed all live SSE, outbox & SSD archive assertions');
+
+    // Test maxFiles cap with 3 files and maxFiles: 2
+    const capDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nsips-cap-'));
+    try {
+      for (let i = 1; i <= 3; i++) {
+        const fpath = path.join(capDir, `20261221090${i}_0${i}.txt`);
+        fs.writeFileSync(
+          fpath,
+          [
+            `NSIPS1,1,20261221,090${i}`,
+            `1,0000200${i},患者 ${i},カンジャ,1,19800101`,
+            `2,0${i},20261221,090${i},テスト医院,1310001,医師,内科`,
+            '3,1,内服,1日1回朝食後,7,日分',
+            '4,1,1,612320102,レバミピド錠100mg,1,錠',
+          ].join('\n'),
+          'utf8'
+        );
+        const ts = new Date(Date.now() - (4 - i) * 1000);
+        fs.utimesSync(fpath, ts, ts);
+      }
+      const capSrv = createNsipsServer({
+        port: 0,
+        host: '127.0.0.1',
+        nsipsDir: capDir,
+        stateFile: path.join(capDir, 'state.json'),
+        maxFiles: 2,
+      });
+      const capInfo = await capSrv.start();
+      try {
+        const cHealth = await (await fetch(`http://127.0.0.1:${capInfo.port}/api/health`)).json();
+        assert.strictEqual(cHealth.totalFiles, 3);
+        assert.strictEqual(cHealth.count, 2);
+        const cList = await (await fetch(`http://127.0.0.1:${capInfo.port}/api/prescriptions`)).json();
+        assert.strictEqual(cList.totalFiles, 3);
+        assert.strictEqual(cList.prescriptions.length, 2);
+      } finally {
+        await capSrv.stop();
+      }
+    } finally {
+      fs.rmSync(capDir, { recursive: true, force: true });
+    }
+
+    console.log('✓ test-server.js passed all live SSE, outbox, SSD & maxFiles assertions');
   } finally {
     await srv.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });

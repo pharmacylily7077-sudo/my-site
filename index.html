@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="薬局レセコンのNSIPSデータをリアルタイム同期し、iPadで処方監査・ハイリスク薬アラート・SOAP薬歴作成をワンタップで行えるLily iPad コネクト。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lily iPad">
+  <meta name="description" content="薬局レセコンのNSIPSデータをリアルタイム同期し、iPadで処方監査・前回比較・音声入力・手書きメモ・SOAP薬歴作成を高速に行えるLily iPad コネクト。">
   <title>Lily iPad コネクト｜NSIPS リアルタイム処方監査・SOAP支援</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E💊%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,12 +60,14 @@
       <header class="topbar">
         <div class="topbar-left">
           <button id="mobileBackBtn" type="button" class="icon-btn mobile-back-btn">← 一覧</button>
+          <button id="sidebarToggleBtn" type="button" class="icon-btn sidebar-toggle-btn" title="患者一覧パネルを開閉（集中モード）">☰ 一覧</button>
           <div id="endpointBadge" class="endpoint-badge">
             <span>📡</span>
             <span id="endpointText">ローカルLAN / デモ待機中</span>
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="themeToggleBtn" type="button" class="btn-secondary" title="明るい画面 / 暗い画面を切替">☀ ライト</button>
           <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
           <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
           <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
@@ -77,9 +82,14 @@
       </div>
 
       <footer class="bottom-bar">
-        <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
-        <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
-        <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
+        <div class="bottom-bar-group">
+          <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
+          <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
+        </div>
+        <div class="bottom-bar-group bottom-bar-primary">
+          <button id="sendSoapBtn" type="button" class="btn-send">🚀 薬歴へ送信・自動出力</button>
+          <button id="sendAndNextBtn" type="button" class="btn-send-next" title="保存・出力して次の未完了患者へ進む">🚀 送信して次へ ▶</button>
+        </div>
       </footer>
     </main>
   </div>
@@ -102,18 +112,18 @@
       <div class="modal-section">
         <h3>1. 薬局内 LAN サーバー接続（iPad Safari 推奨）</h3>
         <p>
-          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要）または <code>node server.js</code> を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
+          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要・<code>C:\SIPS1</code>自動認識）または <code>start-pick-folder.bat</code>（共有フォルダ選択）を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
         </p>
         <div class="inline-form">
           <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:3000 または 空欄(同一ホスト)">
           <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
-          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\NSIPS)">
+          <input id="nsipsDirInput" type="text" placeholder="受信監視フォルダ (例: C:\SIPS1 または \\ファーミーPC名\SIPS1)">
           <button id="updateDirBtn" type="button" class="btn-secondary">監視先変更</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
-          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\NSIPS\OUTBOX)">
+          <input id="outboxDirInput" type="text" placeholder="薬歴出力フォルダ (例: C:\SIPS1\OUTBOX)">
           <button id="updateOutboxBtn" type="button" class="btn-secondary">出力先変更</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
@@ -151,6 +161,7 @@
   <script src="js/clinical-rules.js"></script>
   <script src="js/jahis-export.js"></script>
   <script src="js/demo-data.js"></script>
+  <script src="js/ipad-input.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
