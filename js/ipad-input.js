@@ -23,6 +23,18 @@
     let listening = false;
     let targetSection = 'S';
 
+    function isSecureContextOk() {
+      if (typeof window === 'undefined') return false;
+      if (window.isSecureContext === true) return true;
+      const proto = window.location && window.location.protocol;
+      const host = (window.location && window.location.hostname) || '';
+      return proto === 'https:' || host === 'localhost' || host === '127.0.0.1';
+    }
+
+    function isWebSpeechAvailable() {
+      return Boolean(SpeechCtor) && isSecureContextOk();
+    }
+
     function isSupported() {
       return Boolean(SpeechCtor);
     }
@@ -56,9 +68,9 @@
 
     function start(sectionKey) {
       if (sectionKey) targetSection = sectionKey;
-      if (!SpeechCtor) {
+      if (!isWebSpeechAvailable()) {
         if (typeof cb.onUnsupported === 'function') {
-          cb.onUnsupported('browser-unsupported');
+          cb.onUnsupported(!isSecureContextOk() ? 'insecure-context' : 'browser-unsupported');
         }
         return false;
       }
@@ -111,7 +123,12 @@
 
       rec.onerror = (event) => {
         const err = event && event.error ? event.error : 'unknown';
-        if (err === 'not-allowed' || err === 'service-not-allowed') {
+        if (
+          err === 'not-allowed' ||
+          err === 'service-not-allowed' ||
+          err === 'audio-capture' ||
+          err === 'network'
+        ) {
           listening = false;
           if (typeof cb.onInterim === 'function') cb.onInterim('');
           emitState();
@@ -163,6 +180,7 @@
 
     return {
       isSupported,
+      isWebSpeechAvailable,
       isListening,
       getTarget,
       setTarget(sectionKey) {

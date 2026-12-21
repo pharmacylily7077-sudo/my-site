@@ -429,6 +429,18 @@ button,
   color: var(--emerald-text-bright);
 }
 
+.pill-status-pasted {
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid rgba(20, 184, 166, 0.42);
+  color: #5eead4;
+}
+
+:root[data-theme="light"] .pill-status-pasted {
+  background: rgba(13, 148, 136, 0.1);
+  border: 1px solid rgba(13, 148, 136, 0.36);
+  color: #0f766e;
+}
+
 .pill-danger {
   background: var(--danger-dim);
   color: var(--danger-text);
@@ -1042,6 +1054,16 @@ button,
   min-height: 20px;
 }
 
+.voice-lan-hint {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-dim);
+  border: 1px solid var(--cyan-border);
+  color: var(--cyan-text);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .quick-note-row {
   display: flex;
   gap: 8px;
@@ -1415,6 +1437,67 @@ button,
   background: var(--bg-elevated-hover);
 }
 
+.topbar-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-pc-copy {
+  min-height: 46px;
+  padding: 0 15px;
+  border-radius: var(--radius-md);
+  background: var(--cyan-dim);
+  border: 1px solid var(--cyan-border);
+  color: var(--cyan-text);
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: filter 0.14s ease, transform 0.08s ease;
+}
+
+.btn-pc-copy:hover {
+  filter: brightness(1.08);
+}
+
+.btn-pc-copy:active {
+  transform: scale(0.99);
+}
+
+.pc-transfer-settings {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inline-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.inline-check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--emerald);
+  flex-shrink: 0;
+}
+
 .btn-send {
   min-height: 46px;
   padding: 0 18px;
@@ -1714,6 +1797,7 @@ button,
         </div>
         <div class="topbar-actions">
           <button id="themeToggleBtn" type="button" class="btn-secondary" title="明るい画面 / 暗い画面を切替">☀ ライト</button>
+          <a id="openPastePaletteLink" href="pc-paste.html" target="_blank" rel="noopener" class="btn-secondary topbar-link" title="ファーミーPC用のまとめ転記パレットを開く">💻 PC転記パレット</a>
           <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
           <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
           <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
@@ -1730,6 +1814,7 @@ button,
       <footer class="bottom-bar">
         <div class="bottom-bar-group">
           <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
+          <button id="copyToPcBtn" type="button" class="btn-pc-copy" style="display:none;" title="表示中のSOAPをファーミーPCのクリップボードへ即時コピー">💻 PCへコピー</button>
           <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
         </div>
         <div class="bottom-bar-group bottom-bar-primary">
@@ -1758,10 +1843,10 @@ button,
       <div class="modal-section">
         <h3>1. 薬局内 LAN サーバー接続（iPad Safari 推奨）</h3>
         <p>
-          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要・<code>C:\SIPS1</code>自動認識）または <code>start-pick-folder.bat</code>（共有フォルダ選択）を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
+          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要・<code>C:\SIPS1</code>自動認識）または <code>start-pick-folder.bat</code>（共有フォルダ選択）を起動し、表示される <code>http://192.168.x.x:8787</code> を iPad の Safari で開くとリアルタイム連携します。
         </p>
         <div class="inline-form">
-          <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:3000 または 空欄(同一ホスト)">
+          <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:8787 または 空欄(同一ホスト)">
           <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
@@ -1775,6 +1860,15 @@ button,
         <div class="inline-form" style="margin-top:4px;">
           <input id="ssdDirInput" type="text" placeholder="外付けSSD保存先 (例: E:\YakurekiSSD)">
           <button id="updateSsdBtn" type="button" class="btn-secondary">SSD先変更</button>
+        </div>
+        <div class="pc-transfer-settings">
+          <label class="inline-check">
+            <input id="autoCopyToPcCheckbox" type="checkbox" checked>
+            <span>iPad送信時にファーミーPCのクリップボードへ自動コピーする（ファーミーで Ctrl+V だけ）</span>
+          </label>
+          <div>
+            <a href="pc-paste.html" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">💻 PCまとめ転記パレットを開く</a>
+          </div>
         </div>
       </div>
 
@@ -3960,6 +4054,18 @@ button,
     let listening = false;
     let targetSection = 'S';
 
+    function isSecureContextOk() {
+      if (typeof window === 'undefined') return false;
+      if (window.isSecureContext === true) return true;
+      const proto = window.location && window.location.protocol;
+      const host = (window.location && window.location.hostname) || '';
+      return proto === 'https:' || host === 'localhost' || host === '127.0.0.1';
+    }
+
+    function isWebSpeechAvailable() {
+      return Boolean(SpeechCtor) && isSecureContextOk();
+    }
+
     function isSupported() {
       return Boolean(SpeechCtor);
     }
@@ -3993,9 +4099,9 @@ button,
 
     function start(sectionKey) {
       if (sectionKey) targetSection = sectionKey;
-      if (!SpeechCtor) {
+      if (!isWebSpeechAvailable()) {
         if (typeof cb.onUnsupported === 'function') {
-          cb.onUnsupported('browser-unsupported');
+          cb.onUnsupported(!isSecureContextOk() ? 'insecure-context' : 'browser-unsupported');
         }
         return false;
       }
@@ -4048,7 +4154,12 @@ button,
 
       rec.onerror = (event) => {
         const err = event && event.error ? event.error : 'unknown';
-        if (err === 'not-allowed' || err === 'service-not-allowed') {
+        if (
+          err === 'not-allowed' ||
+          err === 'service-not-allowed' ||
+          err === 'audio-capture' ||
+          err === 'network'
+        ) {
           listening = false;
           if (typeof cb.onInterim === 'function') cb.onInterim('');
           emitState();
@@ -4100,6 +4211,7 @@ button,
 
     return {
       isSupported,
+      isWebSpeechAvailable,
       isListening,
       getTarget,
       setTarget(sectionKey) {
@@ -4490,6 +4602,8 @@ button,
     outboxDir: '',
     ssdDir: '',
     totalFiles: 0,
+    autoCopyToPc: true,
+    clipboardSupported: false,
     endpointHost: '',
     endpointInfo: '接続確認中...',
   };
@@ -4525,6 +4639,7 @@ button,
     rawToggleBtn: document.getElementById('rawToggleBtn'),
     detailScroll: document.getElementById('detailScroll'),
     copySoapBtn: document.getElementById('copySoapBtn'),
+    copyToPcBtn: document.getElementById('copyToPcBtn'),
     downloadJahisBtn: document.getElementById('downloadJahisBtn'),
     sendSoapBtn: document.getElementById('sendSoapBtn'),
     sendAndNextBtn: document.getElementById('sendAndNextBtn'),
@@ -4538,6 +4653,7 @@ button,
     updateOutboxBtn: document.getElementById('updateOutboxBtn'),
     ssdDirInput: document.getElementById('ssdDirInput'),
     updateSsdBtn: document.getElementById('updateSsdBtn'),
+    autoCopyToPcCheckbox: document.getElementById('autoCopyToPcCheckbox'),
     pickBrowserFolderBtn: document.getElementById('pickBrowserFolderBtn'),
     pickSsdFolderBtn: document.getElementById('pickSsdFolderBtn'),
     manualFileInput: document.getElementById('manualFileInput'),
@@ -4678,6 +4794,15 @@ button,
     return `${hostDisplay} | 監視中: ${dirLabel}${countSuffix}`;
   }
 
+  function updatePcTransferUi() {
+    if (els.copyToPcBtn) {
+      els.copyToPcBtn.style.display = state.mode === 'live' ? 'inline-flex' : 'none';
+    }
+    if (els.autoCopyToPcCheckbox) {
+      els.autoCopyToPcCheckbox.checked = Boolean(state.autoCopyToPc);
+    }
+  }
+
   function updateConnectionUi(mode, label, endpoint) {
     state.mode = mode;
     state.endpointInfo = endpoint;
@@ -4690,6 +4815,7 @@ button,
     } else if (mode === 'offline') {
       els.connectionBadge.classList.add('is-offline');
     }
+    updatePcTransferUi();
   }
 
   function sortPrescriptions(list) {
@@ -4774,6 +4900,9 @@ button,
 
         const cancelPill =
           rx.eventType === '取消' ? '<span class="pill pill-danger">取消</span>' : '';
+        const pastedPill = rx.workflow?.pastedToPharmy
+          ? '<span class="pill pill-status-pasted">✓ ファーミー転記済</span>'
+          : '';
 
         const badgesHtml = (rx.badges || [])
           .slice(0, 3)
@@ -4803,6 +4932,7 @@ button,
             </div>
             <div class="badge-row">
               <span class="pill ${statusClass}">${status === '送信済' ? '✓ ' : ''}${escapeHtml(status)}</span>
+              ${pastedPill}
               ${cancelPill}
               ${badgesHtml}
             </div>
@@ -4908,6 +5038,14 @@ button,
     el.style.height = `${Math.max(88, Math.min(360, el.scrollHeight + 2))}px`;
   }
 
+  function isWebSpeechMode() {
+    return Boolean(
+      voiceController &&
+        typeof voiceController.isWebSpeechAvailable === 'function' &&
+        voiceController.isWebSpeechAvailable()
+    );
+  }
+
   function updateVoiceButtonsUi() {
     const mainBtn = document.getElementById('voiceDictateBtn');
     const interimEl = document.getElementById('voiceInterimText');
@@ -4915,7 +5053,9 @@ button,
       mainBtn.classList.toggle('is-recording', state.voiceListening);
       mainBtn.textContent = state.voiceListening
         ? `⏹ 音声停止 (【${state.voiceTarget}】)`
-        : '🎙 音声入力';
+        : isWebSpeechMode()
+        ? '🎙 音声入力'
+        : '🎙 キーボード音声入力';
     }
     if (interimEl) {
       interimEl.textContent = state.voiceInterim
@@ -4953,8 +5093,19 @@ button,
       if (el) {
         el.focus();
         el.setSelectionRange(el.value.length, el.value.length);
+        try {
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch (_) {}
         return true;
       }
+    }
+    const quick = document.getElementById('quickNoteInput');
+    if (quick) {
+      quick.focus();
+      try {
+        quick.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (_) {}
+      return true;
     }
     const full = document.getElementById('soapTextarea');
     if (full) {
@@ -5059,8 +5210,10 @@ button,
         : 'is-pending';
 
     const statusText =
-      status === '送信済'
-        ? '✓ 送信済（薬歴連携完了）'
+      status === '送信済' && wf.pastedToPharmy
+        ? '✓ 送信済・ファーミー転記済'
+        : status === '送信済'
+        ? '✓ 送信済（薬歴連携完了・PCパレット待機中）'
         : status === '鑑査済'
         ? `✓ 鑑査確認完了（${checkedCount}/${totalDrugs}）`
         : `処方監査中（${checkedCount}/${totalDrugs}品目確認済）`;
@@ -5331,7 +5484,13 @@ button,
         <div class="voice-bar">
           <div class="voice-controls-row">
             <button id="voiceDictateBtn" type="button" class="btn-voice ${state.voiceListening ? 'is-recording' : ''}">
-              ${state.voiceListening ? `⏹ 音声停止 (【${escapeHtml(state.voiceTarget)}】)` : '🎙 音声入力'}
+              ${
+                state.voiceListening
+                  ? `⏹ 音声停止 (【${escapeHtml(state.voiceTarget)}】)`
+                  : isWebSpeechMode()
+                  ? '🎙 音声入力'
+                  : '🎙 キーボード音声入力'
+              }
             </button>
             <div class="voice-target-group" role="group" aria-label="音声・メモ追記先">
               ${['S', 'O', 'A', 'P']
@@ -5342,6 +5501,11 @@ button,
             </div>
             <span id="voiceInterimText" class="voice-interim">${escapeHtml(state.voiceInterim)}</span>
           </div>
+          ${
+            isWebSpeechMode()
+              ? ''
+              : '<div class="voice-lan-hint">💡 LAN(http)接続中は、上のボタンまたは各枠をタップ → <strong>iPadキーボード右下の 🎙 マイク</strong>で音声入力できます（オフライン高精度）</div>'
+          }
           <div class="quick-note-row">
             <input id="quickNoteInput" type="text" class="quick-note-input" placeholder="スクリブル / 音声入力 / 短文メモをここに入力して【${escapeHtml(state.voiceTarget)}】へ追記...">
             <button id="quickNoteAddBtn" type="button" class="btn-primary-sm">追記</button>
@@ -5817,6 +5981,44 @@ button,
     }
   }
 
+  async function copySoapToPcClipboard() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) return;
+    if (state.mode !== 'live') {
+      showToast('LANサーバー接続時にファーミーPCへ直接コピーできます');
+      return;
+    }
+    const text = getCurrentSoapText(rawRx);
+    if (!text.trim()) {
+      showToast('コピーするSOAPが空です');
+      return;
+    }
+    const disp = getDisplayRx(rawRx);
+    try {
+      const res = await fetch(`${getApiBase()}/api/clipboard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          id: disp.id,
+          patientName: disp.patient?.name || '',
+          patientId: disp.patient?.id || '',
+          section: 'FULL',
+          label: 'iPad手動コピー(全文)',
+        }),
+      });
+      if (!res.ok) throw new Error('clipboard request failed');
+      const data = await res.json();
+      if (data.hostClipboard) {
+        showToast('ファーミーPCへコピーしました（ファーミーで Ctrl+V）');
+      } else {
+        showToast('PC転記パレットへ送りました（パレットからコピーまたは Ctrl+V）');
+      }
+    } catch (_) {
+      showToast('PCへのコピーに失敗しました（サーバー接続を確認してください）');
+    }
+  }
+
   function downloadBlob(data, mimeType, fileName) {
     const blob = new Blob([data], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -5912,12 +6114,15 @@ button,
       checkedDrugs,
       soapText,
       status: '送信済',
+      sentAt: new Date().toISOString(),
+      pastedToPharmy: false,
     };
     await persistWorkflow(rawRx, nextWf);
 
     const disp = getDisplayRx(rawRx);
     let exportedToServer = false;
     let savedToSsd = false;
+    let copiedToPc = false;
 
     if (state.mode === 'live') {
       try {
@@ -5934,6 +6139,8 @@ button,
             id: disp.id,
             prescription: disp,
             workflow: nextWf,
+            soapText,
+            copyToPcClipboard: state.autoCopyToPc,
             jahisCsv,
             indexLine,
             yakurekiText,
@@ -5943,6 +6150,7 @@ button,
           const resJson = await res.json();
           exportedToServer = Boolean(resJson.ok);
           savedToSsd = Boolean(resJson.ssdDir);
+          copiedToPc = Boolean(resJson.copiedToPc);
         }
       } catch (_) {}
     }
@@ -5969,10 +6177,15 @@ button,
         : savedToSsd
         ? `${disp.patient?.name || ''} 様：SSD保存＆完了`
         : `${disp.patient?.name || ''} 様：完了`;
+    const pcSuffix = copiedToPc ? '・PC自動コピー済(Ctrl+V)' : '';
     if (advanceToNext) {
-      showToast(movedNext ? `${baseMsg} → 次の未完了患者を開きました` : `${baseMsg}（未完了はすべて完了しました！）`);
+      showToast(
+        movedNext
+          ? `${baseMsg}${pcSuffix} → 次の未完了患者を開きました`
+          : `${baseMsg}${pcSuffix}（未完了はすべて完了しました！）`
+      );
     } else {
-      showToast(baseMsg);
+      showToast(`${baseMsg}${pcSuffix}`);
     }
   }
 
@@ -5994,6 +6207,10 @@ button,
     if (data.outboxDir) state.outboxDir = data.outboxDir;
     if (typeof data.ssdDir === 'string') state.ssdDir = data.ssdDir;
     if (typeof data.totalFiles === 'number') state.totalFiles = data.totalFiles;
+    if (typeof data.autoCopyOnExport === 'boolean') {
+      state.autoCopyToPc = data.autoCopyOnExport;
+      updatePcTransferUi();
+    }
 
     const effectiveNotify = dirChanged ? false : notifyNew;
     const savedMap = loadLocalWorkflowMap();
@@ -6030,13 +6247,16 @@ button,
     }
 
     const prevIds = new Set(state.prescriptions.map((p) => p.id));
+    const prevSelectedId = state.selectedId;
     let changed = dirChanged || incoming.length !== state.prescriptions.length;
+    let selectedChanged = false;
 
     if (effectiveNotify) {
       for (const rx of incoming) {
         if (!prevIds.has(rx.id)) {
           upsertPrescription(rx, true);
           changed = true;
+          if (state.selectedId !== prevSelectedId) selectedChanged = true;
         } else {
           const existing = state.prescriptions.find((p) => p.id === rx.id);
           if (
@@ -6046,6 +6266,7 @@ button,
           ) {
             upsertPrescription(rx, false);
             changed = true;
+            if (rx.id === state.selectedId) selectedChanged = true;
           }
         }
       }
@@ -6055,6 +6276,7 @@ button,
         state.selectedId = state.prescriptions[0]?.id || null;
       }
       changed = true;
+      selectedChanged = true;
     }
 
     if (state.mode === 'live') {
@@ -6063,6 +6285,8 @@ button,
 
     if (changed) {
       renderQueue();
+    }
+    if (selectedChanged) {
       renderDetail();
     }
   }
@@ -6096,6 +6320,10 @@ button,
       state.outboxDir = health.outboxDir || '';
       state.ssdDir = health.ssdDir || '';
       state.totalFiles = typeof health.totalFiles === 'number' ? health.totalFiles : 0;
+      state.clipboardSupported = Boolean(health.clipboardSupported);
+      if (typeof health.autoCopyOnExport === 'boolean') {
+        state.autoCopyToPc = health.autoCopyOnExport;
+      }
       state.endpointHost =
         (health.localIps && health.localIps[0]) || window.location.host || 'localhost';
 
@@ -6391,7 +6619,9 @@ button,
       },
       onUnsupported: () => {
         focusSoapSectionInput(state.voiceTarget);
-        showToast(`HTTP接続等ではiPad標準キーボードの🎙マイクをご利用ください（【${state.voiceTarget}】にカーソルを合わせました）`);
+        showToast(
+          `【${state.voiceTarget}】欄を開きました → iPadキーボード右下の 🎙 マイクを押して話してください`
+        );
       },
       onError: (err) => {
         showToast(`音声認識エラー: ${err}`);
@@ -6518,6 +6748,9 @@ button,
 
     els.simulateBtn.addEventListener('click', simulateNewNsips);
     els.copySoapBtn.addEventListener('click', copySoapToClipboard);
+    if (els.copyToPcBtn) {
+      els.copyToPcBtn.addEventListener('click', copySoapToPcClipboard);
+    }
     els.downloadJahisBtn.addEventListener('click', downloadCurrentJahisCsv);
     els.sendSoapBtn.addEventListener('click', () => markPrescriptionSent(false));
     if (els.sendAndNextBtn) {
@@ -6554,8 +6787,31 @@ button,
       els.nsipsDirInput.value = state.nsipsDir || '';
       els.outboxDirInput.value = state.outboxDir || '';
       els.ssdDirInput.value = state.ssdDir || '';
+      if (els.autoCopyToPcCheckbox) {
+        els.autoCopyToPcCheckbox.checked = Boolean(state.autoCopyToPc);
+      }
       els.settingsModal.classList.add('is-open');
     };
+    if (els.autoCopyToPcCheckbox) {
+      els.autoCopyToPcCheckbox.addEventListener('change', async () => {
+        const enabled = Boolean(els.autoCopyToPcCheckbox.checked);
+        state.autoCopyToPc = enabled;
+        if (state.mode === 'live') {
+          try {
+            await fetch(`${getApiBase()}/api/config`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ autoCopyOnExport: enabled }),
+            });
+          } catch (_) {}
+        }
+        showToast(
+          enabled
+            ? 'iPad送信時のファーミーPC自動コピーをONにしました'
+            : 'iPad送信時のファーミーPC自動コピーをOFFにしました'
+        );
+      });
+    }
     els.settingsBtn.addEventListener('click', openModal);
     els.connectionBadge.addEventListener('click', openModal);
     els.closeSettingsBtn.addEventListener('click', () => {

@@ -75,6 +75,8 @@
     outboxDir: '',
     ssdDir: '',
     totalFiles: 0,
+    autoCopyToPc: true,
+    clipboardSupported: false,
     endpointHost: '',
     endpointInfo: '接続確認中...',
   };
@@ -110,6 +112,7 @@
     rawToggleBtn: document.getElementById('rawToggleBtn'),
     detailScroll: document.getElementById('detailScroll'),
     copySoapBtn: document.getElementById('copySoapBtn'),
+    copyToPcBtn: document.getElementById('copyToPcBtn'),
     downloadJahisBtn: document.getElementById('downloadJahisBtn'),
     sendSoapBtn: document.getElementById('sendSoapBtn'),
     sendAndNextBtn: document.getElementById('sendAndNextBtn'),
@@ -123,6 +126,7 @@
     updateOutboxBtn: document.getElementById('updateOutboxBtn'),
     ssdDirInput: document.getElementById('ssdDirInput'),
     updateSsdBtn: document.getElementById('updateSsdBtn'),
+    autoCopyToPcCheckbox: document.getElementById('autoCopyToPcCheckbox'),
     pickBrowserFolderBtn: document.getElementById('pickBrowserFolderBtn'),
     pickSsdFolderBtn: document.getElementById('pickSsdFolderBtn'),
     manualFileInput: document.getElementById('manualFileInput'),
@@ -263,6 +267,15 @@
     return `${hostDisplay} | 監視中: ${dirLabel}${countSuffix}`;
   }
 
+  function updatePcTransferUi() {
+    if (els.copyToPcBtn) {
+      els.copyToPcBtn.style.display = state.mode === 'live' ? 'inline-flex' : 'none';
+    }
+    if (els.autoCopyToPcCheckbox) {
+      els.autoCopyToPcCheckbox.checked = Boolean(state.autoCopyToPc);
+    }
+  }
+
   function updateConnectionUi(mode, label, endpoint) {
     state.mode = mode;
     state.endpointInfo = endpoint;
@@ -275,6 +288,7 @@
     } else if (mode === 'offline') {
       els.connectionBadge.classList.add('is-offline');
     }
+    updatePcTransferUi();
   }
 
   function sortPrescriptions(list) {
@@ -359,6 +373,9 @@
 
         const cancelPill =
           rx.eventType === '取消' ? '<span class="pill pill-danger">取消</span>' : '';
+        const pastedPill = rx.workflow?.pastedToPharmy
+          ? '<span class="pill pill-status-pasted">✓ ファーミー転記済</span>'
+          : '';
 
         const badgesHtml = (rx.badges || [])
           .slice(0, 3)
@@ -388,6 +405,7 @@
             </div>
             <div class="badge-row">
               <span class="pill ${statusClass}">${status === '送信済' ? '✓ ' : ''}${escapeHtml(status)}</span>
+              ${pastedPill}
               ${cancelPill}
               ${badgesHtml}
             </div>
@@ -493,6 +511,14 @@
     el.style.height = `${Math.max(88, Math.min(360, el.scrollHeight + 2))}px`;
   }
 
+  function isWebSpeechMode() {
+    return Boolean(
+      voiceController &&
+        typeof voiceController.isWebSpeechAvailable === 'function' &&
+        voiceController.isWebSpeechAvailable()
+    );
+  }
+
   function updateVoiceButtonsUi() {
     const mainBtn = document.getElementById('voiceDictateBtn');
     const interimEl = document.getElementById('voiceInterimText');
@@ -500,7 +526,9 @@
       mainBtn.classList.toggle('is-recording', state.voiceListening);
       mainBtn.textContent = state.voiceListening
         ? `⏹ 音声停止 (【${state.voiceTarget}】)`
-        : '🎙 音声入力';
+        : isWebSpeechMode()
+        ? '🎙 音声入力'
+        : '🎙 キーボード音声入力';
     }
     if (interimEl) {
       interimEl.textContent = state.voiceInterim
@@ -538,8 +566,19 @@
       if (el) {
         el.focus();
         el.setSelectionRange(el.value.length, el.value.length);
+        try {
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch (_) {}
         return true;
       }
+    }
+    const quick = document.getElementById('quickNoteInput');
+    if (quick) {
+      quick.focus();
+      try {
+        quick.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } catch (_) {}
+      return true;
     }
     const full = document.getElementById('soapTextarea');
     if (full) {
@@ -644,8 +683,10 @@
         : 'is-pending';
 
     const statusText =
-      status === '送信済'
-        ? '✓ 送信済（薬歴連携完了）'
+      status === '送信済' && wf.pastedToPharmy
+        ? '✓ 送信済・ファーミー転記済'
+        : status === '送信済'
+        ? '✓ 送信済（薬歴連携完了・PCパレット待機中）'
         : status === '鑑査済'
         ? `✓ 鑑査確認完了（${checkedCount}/${totalDrugs}）`
         : `処方監査中（${checkedCount}/${totalDrugs}品目確認済）`;
@@ -916,7 +957,13 @@
         <div class="voice-bar">
           <div class="voice-controls-row">
             <button id="voiceDictateBtn" type="button" class="btn-voice ${state.voiceListening ? 'is-recording' : ''}">
-              ${state.voiceListening ? `⏹ 音声停止 (【${escapeHtml(state.voiceTarget)}】)` : '🎙 音声入力'}
+              ${
+                state.voiceListening
+                  ? `⏹ 音声停止 (【${escapeHtml(state.voiceTarget)}】)`
+                  : isWebSpeechMode()
+                  ? '🎙 音声入力'
+                  : '🎙 キーボード音声入力'
+              }
             </button>
             <div class="voice-target-group" role="group" aria-label="音声・メモ追記先">
               ${['S', 'O', 'A', 'P']
@@ -927,6 +974,11 @@
             </div>
             <span id="voiceInterimText" class="voice-interim">${escapeHtml(state.voiceInterim)}</span>
           </div>
+          ${
+            isWebSpeechMode()
+              ? ''
+              : '<div class="voice-lan-hint">💡 LAN(http)接続中は、上のボタンまたは各枠をタップ → <strong>iPadキーボード右下の 🎙 マイク</strong>で音声入力できます（オフライン高精度）</div>'
+          }
           <div class="quick-note-row">
             <input id="quickNoteInput" type="text" class="quick-note-input" placeholder="スクリブル / 音声入力 / 短文メモをここに入力して【${escapeHtml(state.voiceTarget)}】へ追記...">
             <button id="quickNoteAddBtn" type="button" class="btn-primary-sm">追記</button>
@@ -1402,6 +1454,44 @@
     }
   }
 
+  async function copySoapToPcClipboard() {
+    const rawRx = getSelectedRx();
+    if (!rawRx) return;
+    if (state.mode !== 'live') {
+      showToast('LANサーバー接続時にファーミーPCへ直接コピーできます');
+      return;
+    }
+    const text = getCurrentSoapText(rawRx);
+    if (!text.trim()) {
+      showToast('コピーするSOAPが空です');
+      return;
+    }
+    const disp = getDisplayRx(rawRx);
+    try {
+      const res = await fetch(`${getApiBase()}/api/clipboard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          id: disp.id,
+          patientName: disp.patient?.name || '',
+          patientId: disp.patient?.id || '',
+          section: 'FULL',
+          label: 'iPad手動コピー(全文)',
+        }),
+      });
+      if (!res.ok) throw new Error('clipboard request failed');
+      const data = await res.json();
+      if (data.hostClipboard) {
+        showToast('ファーミーPCへコピーしました（ファーミーで Ctrl+V）');
+      } else {
+        showToast('PC転記パレットへ送りました（パレットからコピーまたは Ctrl+V）');
+      }
+    } catch (_) {
+      showToast('PCへのコピーに失敗しました（サーバー接続を確認してください）');
+    }
+  }
+
   function downloadBlob(data, mimeType, fileName) {
     const blob = new Blob([data], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -1497,12 +1587,15 @@
       checkedDrugs,
       soapText,
       status: '送信済',
+      sentAt: new Date().toISOString(),
+      pastedToPharmy: false,
     };
     await persistWorkflow(rawRx, nextWf);
 
     const disp = getDisplayRx(rawRx);
     let exportedToServer = false;
     let savedToSsd = false;
+    let copiedToPc = false;
 
     if (state.mode === 'live') {
       try {
@@ -1519,6 +1612,8 @@
             id: disp.id,
             prescription: disp,
             workflow: nextWf,
+            soapText,
+            copyToPcClipboard: state.autoCopyToPc,
             jahisCsv,
             indexLine,
             yakurekiText,
@@ -1528,6 +1623,7 @@
           const resJson = await res.json();
           exportedToServer = Boolean(resJson.ok);
           savedToSsd = Boolean(resJson.ssdDir);
+          copiedToPc = Boolean(resJson.copiedToPc);
         }
       } catch (_) {}
     }
@@ -1554,10 +1650,15 @@
         : savedToSsd
         ? `${disp.patient?.name || ''} 様：SSD保存＆完了`
         : `${disp.patient?.name || ''} 様：完了`;
+    const pcSuffix = copiedToPc ? '・PC自動コピー済(Ctrl+V)' : '';
     if (advanceToNext) {
-      showToast(movedNext ? `${baseMsg} → 次の未完了患者を開きました` : `${baseMsg}（未完了はすべて完了しました！）`);
+      showToast(
+        movedNext
+          ? `${baseMsg}${pcSuffix} → 次の未完了患者を開きました`
+          : `${baseMsg}${pcSuffix}（未完了はすべて完了しました！）`
+      );
     } else {
-      showToast(baseMsg);
+      showToast(`${baseMsg}${pcSuffix}`);
     }
   }
 
@@ -1579,6 +1680,10 @@
     if (data.outboxDir) state.outboxDir = data.outboxDir;
     if (typeof data.ssdDir === 'string') state.ssdDir = data.ssdDir;
     if (typeof data.totalFiles === 'number') state.totalFiles = data.totalFiles;
+    if (typeof data.autoCopyOnExport === 'boolean') {
+      state.autoCopyToPc = data.autoCopyOnExport;
+      updatePcTransferUi();
+    }
 
     const effectiveNotify = dirChanged ? false : notifyNew;
     const savedMap = loadLocalWorkflowMap();
@@ -1615,13 +1720,16 @@
     }
 
     const prevIds = new Set(state.prescriptions.map((p) => p.id));
+    const prevSelectedId = state.selectedId;
     let changed = dirChanged || incoming.length !== state.prescriptions.length;
+    let selectedChanged = false;
 
     if (effectiveNotify) {
       for (const rx of incoming) {
         if (!prevIds.has(rx.id)) {
           upsertPrescription(rx, true);
           changed = true;
+          if (state.selectedId !== prevSelectedId) selectedChanged = true;
         } else {
           const existing = state.prescriptions.find((p) => p.id === rx.id);
           if (
@@ -1631,6 +1739,7 @@
           ) {
             upsertPrescription(rx, false);
             changed = true;
+            if (rx.id === state.selectedId) selectedChanged = true;
           }
         }
       }
@@ -1640,6 +1749,7 @@
         state.selectedId = state.prescriptions[0]?.id || null;
       }
       changed = true;
+      selectedChanged = true;
     }
 
     if (state.mode === 'live') {
@@ -1648,6 +1758,8 @@
 
     if (changed) {
       renderQueue();
+    }
+    if (selectedChanged) {
       renderDetail();
     }
   }
@@ -1681,6 +1793,10 @@
       state.outboxDir = health.outboxDir || '';
       state.ssdDir = health.ssdDir || '';
       state.totalFiles = typeof health.totalFiles === 'number' ? health.totalFiles : 0;
+      state.clipboardSupported = Boolean(health.clipboardSupported);
+      if (typeof health.autoCopyOnExport === 'boolean') {
+        state.autoCopyToPc = health.autoCopyOnExport;
+      }
       state.endpointHost =
         (health.localIps && health.localIps[0]) || window.location.host || 'localhost';
 
@@ -1976,7 +2092,9 @@
       },
       onUnsupported: () => {
         focusSoapSectionInput(state.voiceTarget);
-        showToast(`HTTP接続等ではiPad標準キーボードの🎙マイクをご利用ください（【${state.voiceTarget}】にカーソルを合わせました）`);
+        showToast(
+          `【${state.voiceTarget}】欄を開きました → iPadキーボード右下の 🎙 マイクを押して話してください`
+        );
       },
       onError: (err) => {
         showToast(`音声認識エラー: ${err}`);
@@ -2103,6 +2221,9 @@
 
     els.simulateBtn.addEventListener('click', simulateNewNsips);
     els.copySoapBtn.addEventListener('click', copySoapToClipboard);
+    if (els.copyToPcBtn) {
+      els.copyToPcBtn.addEventListener('click', copySoapToPcClipboard);
+    }
     els.downloadJahisBtn.addEventListener('click', downloadCurrentJahisCsv);
     els.sendSoapBtn.addEventListener('click', () => markPrescriptionSent(false));
     if (els.sendAndNextBtn) {
@@ -2139,8 +2260,31 @@
       els.nsipsDirInput.value = state.nsipsDir || '';
       els.outboxDirInput.value = state.outboxDir || '';
       els.ssdDirInput.value = state.ssdDir || '';
+      if (els.autoCopyToPcCheckbox) {
+        els.autoCopyToPcCheckbox.checked = Boolean(state.autoCopyToPc);
+      }
       els.settingsModal.classList.add('is-open');
     };
+    if (els.autoCopyToPcCheckbox) {
+      els.autoCopyToPcCheckbox.addEventListener('change', async () => {
+        const enabled = Boolean(els.autoCopyToPcCheckbox.checked);
+        state.autoCopyToPc = enabled;
+        if (state.mode === 'live') {
+          try {
+            await fetch(`${getApiBase()}/api/config`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ autoCopyOnExport: enabled }),
+            });
+          } catch (_) {}
+        }
+        showToast(
+          enabled
+            ? 'iPad送信時のファーミーPC自動コピーをONにしました'
+            : 'iPad送信時のファーミーPC自動コピーをOFFにしました'
+        );
+      });
+    }
     els.settingsBtn.addEventListener('click', openModal);
     els.connectionBadge.addEventListener('click', openModal);
     els.closeSettingsBtn.addEventListener('click', () => {

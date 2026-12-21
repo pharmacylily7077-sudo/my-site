@@ -11,7 +11,7 @@ async function run() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nsips-test-'));
   const dataDir = path.join(tmpDir, 'DATA');
   fs.mkdirSync(dataDir, { recursive: true });
-  const stateFile = path.join(tmpDir, 'state.json');
+  const stateFile = path.join(tmpDir, '.data', 'state.json');
 
   // Seed 1 initial file
   fs.writeFileSync(
@@ -29,6 +29,8 @@ async function run() {
   const outboxDir = path.join(tmpDir, 'OUTBOX');
   const ssdDir = path.join(tmpDir, 'SSD_BACKUP');
 
+  const copiedLog = [];
+
   const srv = createNsipsServer({
     port: 0,
     host: '127.0.0.1',
@@ -37,6 +39,10 @@ async function run() {
     ssdDir,
     stateFile,
     pollMs: 200,
+    clipboardWriter: (txt) => {
+      copiedLog.push(txt);
+      return true;
+    },
   });
 
   const info = await srv.start();
@@ -49,6 +55,12 @@ async function run() {
     assert.strictEqual(health.ok, true);
     assert.strictEqual(health.count, 1);
     assert.strictEqual(health.ssdDir, ssdDir);
+    assert.strictEqual(health.clipboardSupported, true);
+    assert.strictEqual(health.autoCopyOnExport, true);
+    assert(
+      typeof health.pastePaletteUrl === 'string' && health.pastePaletteUrl.endsWith('/pc-paste.html'),
+      'health.pastePaletteUrl should point to /pc-paste.html'
+    );
 
     // 2. Connect SSE and wait for snapshot + live rx_added + state_updated
     const events = [];
@@ -114,19 +126,93 @@ async function run() {
       3000
     );
 
-    // 5. Export yakureki to shared OUTBOX + dual SSD archive
+    // 5. Partial state merge preserves status & soapText
+    const mergeRes = await fetch(`${baseUrl}/api/prescriptions/202612211055_09/state`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pastedToPharmy: true, pastedAt: '2026-12-21T06:30:00.000Z' }),
+    });
+    const mergeJson = await mergeRes.json();
+    assert.strictEqual(mergeJson.ok, true);
+    assert.strictEqual(mergeJson.workflow.pastedToPharmy, true);
+    assert.strictEqual(mergeJson.workflow.status, '送信済');
+    assert.strictEqual(mergeJson.workflow.soapText, '【S】変わりなし');
+
+    // 6. Export yakureki to shared OUTBOX + dual SSD archive + auto-copy to PC clipboard
     const expRes = await fetch(`${baseUrl}/api/export-yakureki`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: '202612211055_09' }),
+      body: JSON.stringify({
+        id: '202612211055_09',
+        soapText: '【S】変わりなし\n【O】確認済',
+      }),
     });
     const expJson = await expRes.json();
     assert.strictEqual(expJson.ok, true);
+    assert.strictEqual(expJson.copiedToPc, true);
+    assert.strictEqual(copiedLog[copiedLog.length - 1], '【S】変わりなし\r\n【O】確認済');
     assert(fs.existsSync(path.join(outboxDir, 'JAHISCZK', 'DATA', 'CZK_202612211055_09.csv')));
     assert(fs.existsSync(path.join(ssdDir, '2026-12', 'CZK_202612211055_09.csv')));
     assert(fs.existsSync(path.join(ssdDir, 'yakureki-archive.jsonl')));
+    await waitFor(() => events.some((e) => e.event === 'clipboard_updated'), 3000);
 
-    // 6. Verify totalFiles & maxFiles capping
+    // 7. Direct /api/clipboard GET/POST & validation
+    const emptyClipRes = await fetch(`${baseUrl}/api/clipboard`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '   ' }),
+    });
+    assert.strictEqual(emptyClipRes.status, 400);
+
+    const clipRes = await fetch(`${baseUrl}/api/clipboard`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: '202612211055_09',
+        patientName: '新着 花子',
+        section: 'S',
+        label: '【S】',
+        text: '1行目\n2行目',
+      }),
+    });
+    const clipJson = await clipRes.json();
+    assert.strictEqual(clipJson.ok, true);
+    assert.strictEqual(clipJson.hostClipboard, true);
+    assert.strictEqual(copiedLog[copiedLog.length - 1], '1行目\r\n2行目');
+
+    const getClipJson = await (await fetch(`${baseUrl}/api/clipboard`)).json();
+    assert.strictEqual(getClipJson.ok, true);
+    assert.strictEqual(getClipJson.lastClipboard.section, 'S');
+    assert.strictEqual(getClipJson.lastClipboard.patientName, '新着 花子');
+
+    // 8. Disable autoCopyOnExport via /api/config and verify export skips clipboard
+    const cfgRes = await fetch(`${baseUrl}/api/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ autoCopyOnExport: false }),
+    });
+    const cfgJson = await cfgRes.json();
+    assert.strictEqual(cfgJson.autoCopyOnExport, false);
+
+    const expNoCopyRes = await fetch(`${baseUrl}/api/export-yakureki`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: '202612211055_09',
+        soapText: '【S】コピーされないはず',
+      }),
+    });
+    const expNoCopyJson = await expNoCopyRes.json();
+    assert.strictEqual(expNoCopyJson.copiedToPc, false);
+    assert.strictEqual(copiedLog.length, 2);
+
+    // 9. Static palette routes return 200
+    for (const staticPath of ['/pc-paste.html', '/css/pc-paste.css', '/js/pc-paste.js']) {
+      const sRes = await fetch(`${baseUrl}${staticPath}`);
+      assert.strictEqual(sRes.status, 200, `${staticPath} should return 200`);
+    }
+
+    // 10. Verify totalFiles & maxFiles capping
     assert.strictEqual(health.totalFiles, 1);
     const listRes = await fetch(`${baseUrl}/api/prescriptions`);
     const listJson = await listRes.json();
@@ -175,7 +261,7 @@ async function run() {
       fs.rmSync(capDir, { recursive: true, force: true });
     }
 
-    console.log('✓ test-server.js passed all live SSE, outbox, SSD & maxFiles assertions');
+    console.log('✓ test-server.js passed all live SSE, clipboard sync, outbox, SSD & maxFiles assertions');
   } finally {
     await srv.stop();
     fs.rmSync(tmpDir, { recursive: true, force: true });

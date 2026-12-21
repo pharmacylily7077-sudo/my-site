@@ -414,6 +414,18 @@ button,
   color: var(--emerald-text-bright);
 }
 
+.pill-status-pasted {
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid rgba(20, 184, 166, 0.42);
+  color: #5eead4;
+}
+
+:root[data-theme="light"] .pill-status-pasted {
+  background: rgba(13, 148, 136, 0.1);
+  border: 1px solid rgba(13, 148, 136, 0.36);
+  color: #0f766e;
+}
+
 .pill-danger {
   background: var(--danger-dim);
   color: var(--danger-text);
@@ -1027,6 +1039,16 @@ button,
   min-height: 20px;
 }
 
+.voice-lan-hint {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--cyan-dim);
+  border: 1px solid var(--cyan-border);
+  color: var(--cyan-text);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
 .quick-note-row {
   display: flex;
   gap: 8px;
@@ -1398,6 +1420,67 @@ button,
 
 .btn-copy:hover {
   background: var(--bg-elevated-hover);
+}
+
+.topbar-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-pc-copy {
+  min-height: 46px;
+  padding: 0 15px;
+  border-radius: var(--radius-md);
+  background: var(--cyan-dim);
+  border: 1px solid var(--cyan-border);
+  color: var(--cyan-text);
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: filter 0.14s ease, transform 0.08s ease;
+}
+
+.btn-pc-copy:hover {
+  filter: brightness(1.08);
+}
+
+.btn-pc-copy:active {
+  transform: scale(0.99);
+}
+
+.pc-transfer-settings {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inline-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.inline-check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--emerald);
+  flex-shrink: 0;
 }
 
 .btn-send {

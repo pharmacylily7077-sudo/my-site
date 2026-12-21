@@ -68,6 +68,7 @@
         </div>
         <div class="topbar-actions">
           <button id="themeToggleBtn" type="button" class="btn-secondary" title="明るい画面 / 暗い画面を切替">☀ ライト</button>
+          <a id="openPastePaletteLink" href="pc-paste.html" target="_blank" rel="noopener" class="btn-secondary topbar-link" title="ファーミーPC用のまとめ転記パレットを開く">💻 PC転記パレット</a>
           <button id="privacyToggleBtn" type="button" class="btn-secondary is-privacy-on" title="氏名・IDの匿名化と端末保存オフを切替">🔒 匿名化ON</button>
           <button id="clearSessionBtn" type="button" class="btn-secondary" title="表示データと端末保存履歴を消去">🧹 消去</button>
           <button id="quickImportBtn" type="button" class="btn-secondary">📂 NSIPS読込</button>
@@ -84,6 +85,7 @@
       <footer class="bottom-bar">
         <div class="bottom-bar-group">
           <button id="copySoapBtn" type="button" class="btn-copy">📋 iPadにコピー</button>
+          <button id="copyToPcBtn" type="button" class="btn-pc-copy" style="display:none;" title="表示中のSOAPをファーミーPCのクリップボードへ即時コピー">💻 PCへコピー</button>
           <button id="downloadJahisBtn" type="button" class="btn-secondary">📥 JAHIS連携CSV</button>
         </div>
         <div class="bottom-bar-group bottom-bar-primary">
@@ -112,10 +114,10 @@
       <div class="modal-section">
         <h3>1. 薬局内 LAN サーバー接続（iPad Safari 推奨）</h3>
         <p>
-          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要・<code>C:\SIPS1</code>自動認識）または <code>start-pick-folder.bat</code>（共有フォルダ選択）を起動し、表示される <code>http://192.168.x.x:3000</code> を iPad の Safari で開くとリアルタイム連携します。
+          薬局PC（Windows標準）で <code>start-windows-no-node.bat</code>（Node.js不要・<code>C:\SIPS1</code>自動認識）または <code>start-pick-folder.bat</code>（共有フォルダ選択）を起動し、表示される <code>http://192.168.x.x:8787</code> を iPad の Safari で開くとリアルタイム連携します。
         </p>
         <div class="inline-form">
-          <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:3000 または 空欄(同一ホスト)">
+          <input id="serverUrlInput" type="text" placeholder="例: http://192.168.1.50:8787 または 空欄(同一ホスト)">
           <button id="connectServerBtn" type="button" class="btn-primary-sm">接続</button>
         </div>
         <div class="inline-form" style="margin-top:4px;">
@@ -129,6 +131,15 @@
         <div class="inline-form" style="margin-top:4px;">
           <input id="ssdDirInput" type="text" placeholder="外付けSSD保存先 (例: E:\YakurekiSSD)">
           <button id="updateSsdBtn" type="button" class="btn-secondary">SSD先変更</button>
+        </div>
+        <div class="pc-transfer-settings">
+          <label class="inline-check">
+            <input id="autoCopyToPcCheckbox" type="checkbox" checked>
+            <span>iPad送信時にファーミーPCのクリップボードへ自動コピーする（ファーミーで Ctrl+V だけ）</span>
+          </label>
+          <div>
+            <a href="pc-paste.html" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">💻 PCまとめ転記パレットを開く</a>
+          </div>
         </div>
       </div>
 

@@ -56,12 +56,60 @@ if (Test-Path $StateFile) {
 
 $script:FileCache = @{}
 $script:TotalFiles = 0
+$script:AutoCopyOnExport = $true
+$script:LastClipboard = $null
 
 function Save-WorkflowState {
   try {
     $json = $WorkflowState | ConvertTo-Json -Depth 10
     [System.IO.File]::WriteAllText($StateFile, $json, [System.Text.UTF8Encoding]::new($false))
   } catch {}
+}
+
+function Set-WindowsClipboard([string]$text) {
+  if ([string]::IsNullOrEmpty($text)) { return $false }
+  $normalized = [regex]::Replace($text, "\r\n|\r|\n", "`r`n")
+  for ($attempt = 0; $attempt -lt 3; $attempt++) {
+    try {
+      Set-Clipboard -Value $normalized -ErrorAction Stop
+      return $true
+    } catch {
+      try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+        [System.Windows.Forms.Clipboard]::SetText($normalized)
+        return $true
+      } catch {
+        Start-Sleep -Milliseconds 60
+      }
+    }
+  }
+  return $false
+}
+
+function New-ClipboardMeta([string]$id, [string]$patientName, [string]$patientId, [string]$section, [string]$label, [string]$text) {
+  $single = [regex]::Replace([string]$text, "\s+", " ").Trim()
+  $preview = if ($single.Length -gt 90) { $single.Substring(0, 90) } else { $single }
+  return [ordered]@{
+    id          = [string]$id
+    patientName = [string]$patientName
+    patientId   = [string]$patientId
+    section     = [string]$section
+    label       = [string]$label
+    copiedAt    = (Get-Date).ToUniversalTime().ToString("o")
+    charCount   = ([string]$text).Length
+    preview     = $preview
+  }
+}
+
+function Read-JsonBody($req) {
+  $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+  try {
+    $bodyText = $reader.ReadToEnd()
+  } finally {
+    $reader.Close()
+  }
+  if ([string]::IsNullOrWhiteSpace($bodyText)) { return $null }
+  return ($bodyText | ConvertFrom-Json)
 }
 
 function Get-LocalLanIps {
@@ -105,7 +153,7 @@ function Read-NsipsFiles([int]$Limit = 120, [string]$DateFilter = "") {
   $allFiles = @()
   foreach ($dir in (Get-WatchDirs)) {
     $found = Get-ChildItem -Path $dir -File -ErrorAction SilentlyContinue | Where-Object {
-      $_.Extension -match '^\.(txt|csv|dat|nsips)$' -and -not $_.Name.StartsWith('.') -and -not $_.Name.StartsWith('~$') -and $_.Length -gt 0
+      $_.Extension -match '^\.(txt|csv|dat|nsips)$' -and -not $_.Name.StartsWith('.') -and -not $_.Name.StartsWith('~$') -and $_.Name -ne 'active-port.txt' -and $_.Length -gt 0
     }
     if ($found) {
       $allFiles += $found
@@ -263,6 +311,9 @@ if ($null -eq $listener) {
 }
 
 $Port = $boundPort
+try {
+  [System.IO.File]::WriteAllText((Join-Path $DataDir "active-port.txt"), "$Port", [System.Text.Encoding]::ASCII)
+} catch {}
 
 $ips = Get-LocalLanIps
 Write-Host "====================================================" -ForegroundColor Cyan
@@ -271,6 +322,7 @@ Write-Host "====================================================" -ForegroundCol
 Write-Host "  監視フォルダ   : $NsipsDir"
 Write-Host "  対象ファイル数 : 直近最大 $MaxFiles 件ずつ読込"
 Write-Host "  ローカルURL    : http://localhost:$Port"
+Write-Host "  PC転記パレット : http://localhost:$Port/pc-paste.html" -ForegroundColor Cyan
 foreach ($ip in $ips) {
   Write-Host "  iPad LAN URL   : http://${ip}:$Port" -ForegroundColor Green
 }
@@ -308,8 +360,12 @@ try {
           ssdDir     = $SsdDir
           watchDirs  = @(Get-WatchDirs)
           count      = @($files).Count
-          totalFiles = $script:TotalFiles
-          localIps   = @($ips)
+          totalFiles         = $script:TotalFiles
+          localIps           = @($ips)
+          clipboardSupported = $true
+          autoCopyOnExport   = $script:AutoCopyOnExport
+          pastePaletteUrl    = "http://localhost:$Port/pc-paste.html"
+          lastClipboard      = $script:LastClipboard
         })
         continue
       }
@@ -331,29 +387,76 @@ try {
           outboxDir     = $OutboxDir
           ssdDir        = $SsdDir
           totalFiles    = $script:TotalFiles
-          rawFiles      = @($files)
-          workflowState = $WorkflowState
+          rawFiles         = @($files)
+          workflowState    = $WorkflowState
+          autoCopyOnExport = $script:AutoCopyOnExport
+          lastClipboard    = $script:LastClipboard
         })
         continue
       }
 
       if ($path -match '^/api/prescriptions/([^/]+)/state$' -and $req.HttpMethod -eq "POST") {
         $id = [System.Uri]::UnescapeDataString($Matches[1])
-        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-        $bodyText = $reader.ReadToEnd()
-        $reader.Close()
-        $bodyObj = $bodyText | ConvertFrom-Json
-        $WorkflowState[$id] = $bodyObj
+        $bodyObj = Read-JsonBody $req
+        $merged = [ordered]@{}
+        if ($WorkflowState.ContainsKey($id) -and $null -ne $WorkflowState[$id]) {
+          $existing = $WorkflowState[$id]
+          if ($existing -is [System.Collections.IDictionary]) {
+            foreach ($k in $existing.Keys) {
+              $merged[[string]$k] = $existing[$k]
+            }
+          } elseif ($null -ne $existing.PSObject) {
+            foreach ($prop in $existing.PSObject.Properties) {
+              $merged[$prop.Name] = $prop.Value
+            }
+          }
+        }
+        if ($null -ne $bodyObj -and $null -ne $bodyObj.PSObject) {
+          foreach ($prop in $bodyObj.PSObject.Properties) {
+            $merged[$prop.Name] = $prop.Value
+          }
+        }
+        $merged["updatedAt"] = (Get-Date).ToUniversalTime().ToString("o")
+        $WorkflowState[$id] = $merged
         Save-WorkflowState
-        Send-Json $res 200 ([ordered]@{ ok = $true; id = $id; workflow = $bodyObj })
+        Send-Json $res 200 ([ordered]@{ ok = $true; id = $id; workflow = $merged })
+        continue
+      }
+
+      if ($path -eq "/api/clipboard" -and $req.HttpMethod -eq "GET") {
+        Send-Json $res 200 ([ordered]@{
+          ok                 = $true
+          clipboardSupported = $true
+          autoCopyOnExport   = $script:AutoCopyOnExport
+          lastClipboard      = $script:LastClipboard
+        })
+        continue
+      }
+
+      if ($path -eq "/api/clipboard" -and $req.HttpMethod -eq "POST") {
+        $bodyObj = Read-JsonBody $req
+        $clipText = if ($null -ne $bodyObj -and $bodyObj.PSObject.Properties.Name -contains "text") { [string]$bodyObj.text } else { "" }
+        if ([string]::IsNullOrWhiteSpace($clipText)) {
+          Send-Json $res 400 ([ordered]@{ ok = $false; error = "コピーするテキストが空です" })
+          continue
+        }
+        $copied = Set-WindowsClipboard $clipText
+        $clipId = if ($bodyObj.PSObject.Properties.Name -contains "id") { [string]$bodyObj.id } else { "" }
+        $clipPatientName = if ($bodyObj.PSObject.Properties.Name -contains "patientName") { [string]$bodyObj.patientName } else { "" }
+        $clipPatientId = if ($bodyObj.PSObject.Properties.Name -contains "patientId") { [string]$bodyObj.patientId } else { "" }
+        $clipSection = if ($bodyObj.PSObject.Properties.Name -contains "section" -and -not [string]::IsNullOrWhiteSpace([string]$bodyObj.section)) { [string]$bodyObj.section } else { "FULL" }
+        $clipLabel = if ($bodyObj.PSObject.Properties.Name -contains "label" -and -not [string]::IsNullOrWhiteSpace([string]$bodyObj.label)) { [string]$bodyObj.label } else { "PCコピー" }
+        $script:LastClipboard = New-ClipboardMeta $clipId $clipPatientName $clipPatientId $clipSection $clipLabel $clipText
+        Send-Json $res 200 ([ordered]@{
+          ok            = $true
+          hostClipboard = $copied
+          lastClipboard = $script:LastClipboard
+        })
         continue
       }
 
       if ($path -eq "/api/export-yakureki" -and $req.HttpMethod -eq "POST") {
-        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-        $bodyText = $reader.ReadToEnd()
-        $reader.Close()
-        $bodyObj = $bodyText | ConvertFrom-Json
+        $bodyObj = Read-JsonBody $req
         $safeId = ([string]$bodyObj.id) -replace '[^\w.-]', '_'
         if ([string]::IsNullOrWhiteSpace($safeId)) { $safeId = "rx_$(Get-Date -Format 'yyyyMMddHHmmss')" }
 
@@ -389,7 +492,40 @@ try {
           $written += @($ssdCsv, $ssdTxt)
         }
 
-        Send-Json $res 200 ([ordered]@{ ok = $true; outboxDir = $OutboxDir; ssdDir = $SsdDir; files = $written })
+        $soapToCopy = ""
+        if ($null -ne $bodyObj) {
+          if ($bodyObj.PSObject.Properties.Name -contains "soapText" -and -not [string]::IsNullOrWhiteSpace([string]$bodyObj.soapText)) {
+            $soapToCopy = [string]$bodyObj.soapText
+          } elseif ($bodyObj.PSObject.Properties.Name -contains "workflow" -and $null -ne $bodyObj.workflow -and $bodyObj.workflow.PSObject.Properties.Name -contains "soapText" -and -not [string]::IsNullOrWhiteSpace([string]$bodyObj.workflow.soapText)) {
+            $soapToCopy = [string]$bodyObj.workflow.soapText
+          } elseif ($bodyObj.PSObject.Properties.Name -contains "yakurekiText" -and -not [string]::IsNullOrWhiteSpace([string]$bodyObj.yakurekiText)) {
+            $soapToCopy = [string]$bodyObj.yakurekiText
+          }
+        }
+        $shouldCopy = $script:AutoCopyOnExport
+        if ($null -ne $bodyObj -and $bodyObj.PSObject.Properties.Name -contains "copyToPcClipboard" -and $null -ne $bodyObj.copyToPcClipboard) {
+          $shouldCopy = [bool]$bodyObj.copyToPcClipboard
+        }
+        $copiedToPc = $false
+        if ($shouldCopy -and -not [string]::IsNullOrWhiteSpace($soapToCopy)) {
+          $copiedToPc = Set-WindowsClipboard $soapToCopy
+          $pName = ""
+          $pId = ""
+          if ($null -ne $bodyObj -and $bodyObj.PSObject.Properties.Name -contains "prescription" -and $null -ne $bodyObj.prescription -and $bodyObj.prescription.PSObject.Properties.Name -contains "patient" -and $null -ne $bodyObj.prescription.patient) {
+            if ($bodyObj.prescription.patient.PSObject.Properties.Name -contains "name") { $pName = [string]$bodyObj.prescription.patient.name }
+            if ($bodyObj.prescription.patient.PSObject.Properties.Name -contains "id") { $pId = [string]$bodyObj.prescription.patient.id }
+          }
+          $script:LastClipboard = New-ClipboardMeta $safeId $pName $pId "FULL" "iPad自動同期(全文)" $soapToCopy
+        }
+
+        Send-Json $res 200 ([ordered]@{
+          ok            = $true
+          outboxDir     = $OutboxDir
+          ssdDir        = $SsdDir
+          files         = $written
+          copiedToPc    = $copiedToPc
+          lastClipboard = $script:LastClipboard
+        })
         continue
       }
 
@@ -417,10 +553,7 @@ try {
       }
 
       if ($path -eq "/api/config" -and $req.HttpMethod -eq "POST") {
-        $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-        $bodyText = $reader.ReadToEnd()
-        $reader.Close()
-        $bodyObj = $bodyText | ConvertFrom-Json
+        $bodyObj = Read-JsonBody $req
         if ($bodyObj.nsipsDir) {
           if (-not (Test-Path $bodyObj.nsipsDir -PathType Container)) {
             Send-Json $res 400 ([ordered]@{ ok = $false; error = "指定フォルダが見つかりません" })
@@ -439,8 +572,19 @@ try {
             New-Item -ItemType Directory -Path $SsdDir -Force | Out-Null
           }
         }
+        if ($null -ne $bodyObj -and $bodyObj.PSObject.Properties.Name -contains "autoCopyOnExport" -and $null -ne $bodyObj.autoCopyOnExport) {
+          $script:AutoCopyOnExport = [bool]$bodyObj.autoCopyOnExport
+        }
         $files = Read-NsipsFiles -Limit $MaxFiles
-        Send-Json $res 200 ([ordered]@{ ok = $true; nsipsDir = $NsipsDir; outboxDir = $OutboxDir; ssdDir = $SsdDir; count = @($files).Count; totalFiles = $script:TotalFiles })
+        Send-Json $res 200 ([ordered]@{
+          ok               = $true
+          nsipsDir         = $NsipsDir
+          outboxDir        = $OutboxDir
+          ssdDir           = $SsdDir
+          count            = @($files).Count
+          totalFiles       = $script:TotalFiles
+          autoCopyOnExport = $script:AutoCopyOnExport
+        })
         continue
       }
 

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ファーミー転記パレット｜Lily iPad コネクト</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230284c7'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34'%3E%F0%9F%92%BB%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/pc-paste.css">
+</head>
+<body>
+  <div class="palette-shell">
+    <header class="palette-header">
+      <div class="header-top-row">
+        <div class="brand-wrap">
+          <span class="brand-icon" aria-hidden="true">💊</span>
+          <h1 class="brand-title">ファーミー転記パレット</h1>
+        </div>
+        <span id="pcConnBadge" class="conn-pill is-demo" title="サーバー接続状態">
+          <span class="conn-dot"></span>
+          <span id="pcConnLabel">接続確認中</span>
+        </span>
+      </div>
+      <div class="header-tools-row">
+        <div class="tools-left">
+          <button id="pcSoundBtn" type="button" class="tool-btn" title="新着通知音切替">🔕 通知音OFF</button>
+          <button id="pcThemeBtn" type="button" class="tool-btn" title="ライト / ダーク切替">☀ ライト</button>
+          <button id="pcPrivacyBtn" type="button" class="tool-btn" title="氏名・ID匿名化切替">🔒 匿名化</button>
+          <button id="pcRefreshBtn" type="button" class="tool-btn" title="手動再読込">↻</button>
+        </div>
+        <a href="index.html" class="tool-link">← iPad画面</a>
+      </div>
+    </header>
+
+    <section id="clipboardBanner" class="clipboard-banner" aria-live="polite">
+      <div class="clip-top">
+        <div class="clip-status">
+          <span class="clip-badge">クリップボード</span>
+          <span id="clipPatientText" class="clip-patient">待機中（iPad送信または下のボタンで同期）</span>
+        </div>
+        <span id="clipHintText" class="clip-hint">Ctrl+V</span>
+      </div>
+      <div class="clip-meta-row">
+        <span id="clipDetailText" class="clip-detail">まだコピーされていません</span>
+        <label class="auto-copy-toggle" title="iPadで送信を押した時にこのPCのクリップボードへ自動コピー">
+          <input id="pcAutoCopyToggle" type="checkbox" checked>
+          <span>iPad送信時に自動コピー</span>
+        </label>
+      </div>
+    </section>
+
+    <section id="speedBar" class="speed-bar">
+      <button id="copyNextBtn" type="button" class="btn-speed-next">
+        <span id="copyNextLabel">📋 先頭の未転記をコピー</span>
+        <span id="copyNextCount" class="speed-count">0</span>
+      </button>
+    </section>
+
+    <section class="controls-bar">
+      <div class="search-row">
+        <input id="pcSearchInput" type="search" class="pc-search-input" placeholder="患者名・カナ・ID検索..." aria-label="患者名・カナ・ID検索">
+        <button id="pcTodayToggle" type="button" class="tool-btn toggle-btn" title="本日受付分のみ表示">今日のみ</button>
+      </div>
+      <label class="prefix-toggle">
+        <input id="pcStripPrefixToggle" type="checkbox" checked>
+        <span>S/O/A/P個別コピー時は【S】見出しなし</span>
+      </label>
+      <div class="filter-tabs" role="tablist" aria-label="転記状態フィルタ">
+        <button type="button" class="filter-tab is-active" data-pc-filter="unpasted">未転記 (<span id="pcCountUnpasted">0</span>)</button>
+        <button type="button" class="filter-tab" data-pc-filter="pasted">転記済 (<span id="pcCountPasted">0</span>)</button>
+        <button type="button" class="filter-tab" data-pc-filter="all">すべて (<span id="pcCountAll">0</span>)</button>
+      </div>
+    </section>
+
+    <main id="pcQueueList" class="queue-list" aria-label="転記対象リスト">
+      <div class="empty-state">読み込み中...</div>
+    </main>
+
+    <footer class="shortcut-footer">
+      ショートカット: <kbd>F</kbd> 全文 / <kbd>S</kbd><kbd>O</kbd><kbd>A</kbd><kbd>P</kbd> 各欄 / <kbd>N</kbd> 転記済にして次へ
+    </footer>
+  </div>
+
+  <div id="pcToast" class="pc-toast" role="status" aria-live="polite"></div>
+
+  <script src="js/nsips-parser.js"></script>
+  <script src="js/clinical-rules.js"></script>
+  <script src="js/demo-data.js"></script>
+  <script src="js/pc-paste.js"></script>
+</body>
+</html>

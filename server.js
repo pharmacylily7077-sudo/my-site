@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('child_process');
 const NsipsParser = require('./js/nsips-parser');
 const ClinicalRules = require('./js/clinical-rules');
 const JahisExport = require('./js/jahis-export');
@@ -85,6 +86,79 @@ function createNsipsServer(options = {}) {
   let scanTimer = null;
   let heartbeatTimer = null;
   let simCounter = 100;
+  let autoCopyOnExport =
+    options.autoCopyOnExport !== undefined ? Boolean(options.autoCopyOnExport) : true;
+  let lastClipboard = null;
+  let boundPort = port;
+  const clipboardWriter =
+    typeof options.clipboardWriter === 'function' ? options.clipboardWriter : null;
+
+  function normalizeCrlf(text) {
+    return String(text || '').replace(/\r\n|\r|\n/g, '\r\n');
+  }
+
+  function isHostClipboardSupported() {
+    return Boolean(clipboardWriter) || process.platform === 'win32' || process.platform === 'darwin';
+  }
+
+  function writeHostClipboard(text) {
+    if (!text) return false;
+    const crlf = normalizeCrlf(text);
+    if (clipboardWriter) {
+      try {
+        return clipboardWriter(crlf) !== false;
+      } catch (_) {
+        return false;
+      }
+    }
+    try {
+      if (process.platform === 'win32') {
+        const res = spawnSync(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-STA',
+            '-Command',
+            '$t = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:LILY_CLIP_B64)); Set-Clipboard -Value $t',
+          ],
+          {
+            env: {
+              ...process.env,
+              LILY_CLIP_B64: Buffer.from(crlf, 'utf8').toString('base64'),
+            },
+            timeout: 2500,
+            windowsHide: true,
+          }
+        );
+        return res.status === 0;
+      }
+      if (process.platform === 'darwin') {
+        const res = spawnSync('pbcopy', [], {
+          input: String(text || ''),
+          encoding: 'utf8',
+          timeout: 2000,
+        });
+        return res.status === 0;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function buildClipboardMeta({ id, patientName, patientId, section, label, text }) {
+    const cleanText = String(text || '');
+    const single = cleanText.replace(/\s+/g, ' ').trim();
+    const preview = single.length > 90 ? single.slice(0, 90) : single;
+    return {
+      id: String(id || ''),
+      patientName: String(patientName || ''),
+      patientId: String(patientId || ''),
+      section: String(section || 'FULL'),
+      label: String(label || 'PCコピー'),
+      copiedAt: new Date().toISOString(),
+      charCount: cleanText.length,
+      preview,
+    };
+  }
 
   function loadWorkflowState(filePath) {
     try {
@@ -158,7 +232,12 @@ function createNsipsServer(options = {}) {
 
   function processFile(fullPath) {
     const fileName = path.basename(fullPath);
-    if (fileName.startsWith('.') || fileName.startsWith('~$') || !DATA_EXT_RE.test(fileName)) {
+    if (
+      fileName.startsWith('.') ||
+      fileName.startsWith('~$') ||
+      fileName.toLowerCase() === 'active-port.txt' ||
+      !DATA_EXT_RE.test(fileName)
+    ) {
       return;
     }
 
@@ -217,7 +296,14 @@ function createNsipsServer(options = {}) {
       for (const entry of entries) {
         if (!entry.isFile()) continue;
         const name = entry.name;
-        if (name.startsWith('.') || name.startsWith('~$') || !DATA_EXT_RE.test(name)) continue;
+        if (
+          name.startsWith('.') ||
+          name.startsWith('~$') ||
+          name.toLowerCase() === 'active-port.txt' ||
+          !DATA_EXT_RE.test(name)
+        ) {
+          continue;
+        }
         const id = path.basename(name, path.extname(name));
         if (seenIds.has(id)) continue;
         const fullPath = path.join(dir, name);
@@ -342,6 +428,10 @@ function createNsipsServer(options = {}) {
         totalFiles,
         clients: sseClients.size,
         localIps: getLocalLanIps(),
+        clipboardSupported: isHostClipboardSupported(),
+        autoCopyOnExport,
+        pastePaletteUrl: `http://localhost:${boundPort}/pc-paste.html`,
+        lastClipboard,
       });
     }
 
@@ -359,8 +449,42 @@ function createNsipsServer(options = {}) {
         outboxDir,
         ssdDir,
         totalFiles,
+        autoCopyOnExport,
+        lastClipboard,
         prescriptions: list,
       });
+    }
+
+    if (pathname === '/api/clipboard' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        clipboardSupported: isHostClipboardSupported(),
+        autoCopyOnExport,
+        lastClipboard,
+      });
+    }
+
+    if (pathname === '/api/clipboard' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const text = String(body.text || '');
+        if (!text.trim()) {
+          return sendJson(res, 400, { ok: false, error: 'コピーするテキストが空です' });
+        }
+        const hostClipboard = writeHostClipboard(text);
+        lastClipboard = buildClipboardMeta({
+          id: body.id,
+          patientName: body.patientName,
+          patientId: body.patientId,
+          section: body.section || 'FULL',
+          label: body.label || 'PCコピー',
+          text,
+        });
+        broadcastSse('clipboard_updated', { lastClipboard });
+        return sendJson(res, 200, { ok: true, hostClipboard, lastClipboard });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
     }
 
     if (pathname === '/api/events' && req.method === 'GET') {
@@ -467,11 +591,30 @@ function createNsipsServer(options = {}) {
           writtenFiles.push(ssdCsvPath, ssdTxtPath);
         }
 
+        const cleanSoap = String(body.soapText || wf.soapText || txtContent || '').trim();
+        const shouldCopy =
+          typeof body.copyToPcClipboard === 'boolean' ? body.copyToPcClipboard : autoCopyOnExport;
+        let copiedToPc = false;
+        if (shouldCopy && cleanSoap) {
+          copiedToPc = writeHostClipboard(cleanSoap);
+          lastClipboard = buildClipboardMeta({
+            id: rx.id,
+            patientName: rx.patient?.name || '',
+            patientId: rx.patient?.id || '',
+            section: 'FULL',
+            label: 'iPad自動同期(全文)',
+            text: cleanSoap,
+          });
+          broadcastSse('clipboard_updated', { lastClipboard });
+        }
+
         return sendJson(res, 200, {
           ok: true,
           outboxDir,
           ssdDir,
           files: writtenFiles,
+          copiedToPc,
+          lastClipboard,
         });
       } catch (err) {
         return sendJson(res, 500, { ok: false, error: err.message });
@@ -598,6 +741,9 @@ function createNsipsServer(options = {}) {
             fs.mkdirSync(ssdDir, { recursive: true });
           }
         }
+        if (typeof body.autoCopyOnExport === 'boolean') {
+          autoCopyOnExport = body.autoCopyOnExport;
+        }
         return sendJson(res, 200, {
           ok: true,
           nsipsDir,
@@ -606,6 +752,7 @@ function createNsipsServer(options = {}) {
           watchDirs: getWatchDirs(),
           count: prescriptions.size,
           totalFiles,
+          autoCopyOnExport,
         });
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });
@@ -626,6 +773,12 @@ function createNsipsServer(options = {}) {
       server.listen(port, host, () => {
         const addr = server.address();
         const actualPort = typeof addr === 'object' && addr ? addr.port : port;
+        boundPort = actualPort;
+        try {
+          const portDir = path.dirname(stateFile);
+          fs.mkdirSync(portDir, { recursive: true });
+          fs.writeFileSync(path.join(portDir, 'active-port.txt'), String(actualPort), 'ascii');
+        } catch (_) {}
         resolve({
           port: actualPort,
           host,
@@ -664,10 +817,11 @@ if (require.main === module) {
     console.log('====================================================');
     console.log('  Lily iPad コネクト - NSIPS リアルタイム連携サーバー');
     console.log('====================================================');
-    console.log(`  監視フォルダ : ${info.nsipsDir}`);
-    console.log(`  ローカルURL  : http://localhost:${info.port}`);
+    console.log(`  監視フォルダ   : ${info.nsipsDir}`);
+    console.log(`  ローカルURL    : http://localhost:${info.port}`);
+    console.log(`  PC転記パレット : http://localhost:${info.port}/pc-paste.html`);
     for (const ip of info.localIps) {
-      console.log(`  iPad LAN URL : http://${ip}:${info.port}`);
+      console.log(`  iPad LAN URL   : http://${ip}:${info.port}`);
     }
     console.log('  Ctrl+C で終了します');
     console.log('====================================================');
