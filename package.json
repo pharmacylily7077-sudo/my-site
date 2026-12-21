@@ -1,0 +1,15 @@
+{
+  "name": "lily-ipad-connect-nsips",
+  "version": "1.0.0",
+  "description": "NSIPS Real-Time Watcher & Lily iPad Connect Pharmacy Support Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node scripts/build-standalone.js",
+    "test": "node tests/test-parser.js && node tests/test-server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
