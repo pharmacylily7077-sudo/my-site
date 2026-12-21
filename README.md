@@ -29,14 +29,14 @@
 ## 薬局Windows PC ＋ iPad での起動手順（Node.js不要）
 
 1. このリポジトリを薬局PCへダウンロード（GitHub 右上の `Code` → `Download ZIP` → **必ず「すべて展開」** し、実患者データ運用時は `C:\lily-ipad` など OneDrive 外へ配置）します。
-2. **初回のみ**、`setup-windows-lan.bat` を右クリック →「**管理者として実行**」します。
-3. ファーミーPC上なら **`start-windows-no-node.bat`** をダブルクリック（`C:\SIPS1` を自動認識）。別PCから共有フォルダを参照する場合は **`start-pick-folder.bat`** から `\\ファーミーPC名\SIPS1` を選択します。
-4. コンソールに表示される **`iPad LAN URL : http://192.168.x.x:3000`** を iPad の Safari で開きます（「ホーム画面に追加」推奨）。
+2. **初回のみ**、`setup-windows-lan.bat` を右クリック →「**管理者として実行**」します（ポート `8787` / `8788` / `3000` を許可）。
+3. ファーミーPC上なら **`start-windows-no-node.bat`** をダブルクリック（`C:\SIPS1` を自動認識し、既定ポート `8787` で起動。使用中なら自動で空きポートへ切り替わります）。別PCから共有フォルダを参照する場合は **`start-pick-folder.bat`** から `\\ファーミーPC名\SIPS1` を選択します。
+4. コンソールに表示される **`iPad LAN URL : http://192.168.x.x:8787`** を iPad の Safari で開きます（「ホーム画面に追加」推奨）。
 
 ## Node.js を使う場合
 
 ```bash
-NSIPS_DIR="C:\SIPS1" OUTBOX_DIR="C:\SIPS1\OUTBOX" SSD_DIR="E:\YakurekiSSD" node server.js --port 3000
+NSIPS_DIR="C:\SIPS1" OUTBOX_DIR="C:\SIPS1\OUTBOX" SSD_DIR="E:\YakurekiSSD" node server.js --port 8787
 ```
 
 ## テスト・ビルド

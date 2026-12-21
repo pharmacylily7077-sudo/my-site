@@ -1,18 +1,23 @@
 @echo off
-chcp 65001 > nul
 echo ====================================================
-echo  iPad LANæ¥ç¶š åˆå›ã‚»ãƒƒãƒˆã‚¢ãƒƒãƒ— (ãƒãƒ¼ãƒˆ3000è¨±å¯)
+echo  iPad LANÚ‘± ‰‰ñƒZƒbƒgƒAƒbƒv (ƒ|[ƒg8787/8788/3000‹–‰Â)
 echo ====================================================
 net session > nul 2>&1
 if %errorlevel% neq 0 (
-  echo ç®¡ç†è€…æ¨©é™ã¸æ˜‡æ ¼ã—ã¦ãƒãƒ¼ãƒˆ3000ã®è¨±å¯ã‚’è¨­å®šã—ã¾ã™...
+  echo ŠÇ—ÒŒ ŒÀ‚Ö¸Ši‚µ‚Äƒ|[ƒg‚Ì‹–‰Â‚ğİ’è‚µ‚Ü‚·...
   powershell -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
   exit /b
 )
+netsh http add urlacl url=http://+:8787/ user=Everyone
+netsh http add urlacl url=http://+:8788/ user=Everyone
 netsh http add urlacl url=http://+:3000/ user=Everyone
+netsh advfirewall firewall delete rule name="Lily iPad Connect 8787" > nul 2>&1
+netsh advfirewall firewall delete rule name="Lily iPad Connect 8788" > nul 2>&1
 netsh advfirewall firewall delete rule name="Lily iPad Connect 3000" > nul 2>&1
+netsh advfirewall firewall add rule name="Lily iPad Connect 8787" dir=in action=allow protocol=TCP localport=8787
+netsh advfirewall firewall add rule name="Lily iPad Connect 8788" dir=in action=allow protocol=TCP localport=8788
 netsh advfirewall firewall add rule name="Lily iPad Connect 3000" dir=in action=allow protocol=TCP localport=3000
 echo.
-echo è¨­å®šãŒå®Œäº†ã—ã¾ã—ãŸï¼
-echo ä»Šå¾Œã¯ start-windows-no-node.bat ã‚’ãƒ€ãƒ–ãƒ«ã‚¯ãƒªãƒƒã‚¯ã—ã¦èµ·å‹•ã§ãã¾ã™ã€‚
+echo İ’è‚ªŠ®—¹‚µ‚Ü‚µ‚½I
+echo ¡Œã‚Í start-windows-no-node.bat ‚ğƒ_ƒuƒ‹ƒNƒŠƒbƒN‚µ‚Ä‹N“®‚Å‚«‚Ü‚·B
 pause

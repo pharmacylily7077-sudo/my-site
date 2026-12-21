@@ -1,16 +1,16 @@
 @echo off
-chcp 65001 > nul
 if not exist "%~dp0nsips-server.ps1" (
-  echo [ã‚¨ãƒ©ãƒ¼] ZIPãƒ•ã‚¡ã‚¤ãƒ«ã‚’å±•é–‹ã›ãšã«å®Ÿè¡Œã—ã¦ã„ã¾ã™ï¼
-  echo ãƒ•ã‚©ãƒ«ãƒ€ä¸Šéƒ¨ã®ã€Œã™ã¹ã¦å±•é–‹ã€ã‚’æŠ¼ã—ã¦ã‹ã‚‰ã€å±•é–‹å¾Œã®ãƒ•ã‚©ãƒ«ãƒ€å†…ã§å®Ÿè¡Œã—ã¦ãã ã•ã„ã€‚
+  echo [ƒGƒ‰[] ZIPƒtƒ@ƒCƒ‹‚ð“WŠJ‚¹‚¸‚ÉŽÀs‚µ‚Ä‚¢‚Ü‚·I
+  echo ƒtƒHƒ‹ƒ_ã•”‚Ìu‚·‚×‚Ä“WŠJv‚ð‰Ÿ‚µ‚Ä‚©‚çA“WŠJŒã‚ÌƒtƒHƒ‹ƒ_“à‚ÅŽÀs‚µ‚Ä‚­‚¾‚³‚¢B
   pause
   exit /b 1
 )
 echo ====================================================
-echo  Lily iPad ã‚³ãƒã‚¯ãƒˆ (ãƒ•ã‚©ãƒ«ãƒ€é¸æŠžèµ·å‹• / å…±æœ‰ãƒ•ã‚©ãƒ«ãƒ€å¯¾å¿œ)
+echo  Lily iPad ƒRƒlƒNƒg (ƒtƒHƒ‹ƒ_‘I‘ð‹N“® / ‹¤—LƒtƒHƒ‹ƒ_‘Î‰ž)
 echo ====================================================
 echo.
-echo æ¬¡ã®ç”»é¢ã§ C:\SIPS1 ã¾ãŸã¯ \\ãƒ•ã‚¡ãƒ¼ãƒŸãƒ¼PCå\SIPS1 ã‚’é¸æŠžã—ã¦ãã ã•ã„ã€‚
+if "%PORT%"=="" set "PORT=8787"
+echo ŽŸ‚Ì‰æ–Ê‚Å C:\SIPS1 ‚Ü‚½‚Í \\ƒtƒ@[ƒ~[PC–¼\SIPS1 ‚ð‘I‘ð‚µ‚Ä‚­‚¾‚³‚¢B
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0nsips-server.ps1" -PickFolder -Port 3000
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0nsips-server.ps1" -PickFolder -Port %PORT%
 pause

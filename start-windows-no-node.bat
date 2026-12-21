@@ -1,15 +1,15 @@
 @echo off
-chcp 65001 > nul
 if not exist "%~dp0nsips-server.ps1" (
-  echo [ã‚¨ãƒ©ãƒ¼] ZIPãƒ•ã‚¡ã‚¤ãƒ«ã‚’å±•é–‹ã›ãšã«å®Ÿè¡Œã—ã¦ã„ã¾ã™ï¼
-  echo ãƒ•ã‚©ãƒ«ãƒ€ä¸Šéƒ¨ã®ã€Œã™ã¹ã¦å±•é–‹ã€ã‚’æŠ¼ã—ã¦ã‹ã‚‰ã€å±•é–‹å¾Œã®ãƒ•ã‚©ãƒ«ãƒ€å†…ã§å®Ÿè¡Œã—ã¦ãã ã•ã„ã€‚
+  echo [ƒGƒ‰[] ZIPƒtƒ@ƒCƒ‹‚ð“WŠJ‚¹‚¸‚ÉŽÀs‚µ‚Ä‚¢‚Ü‚·I
+  echo ƒtƒHƒ‹ƒ_ã•”‚Ìu‚·‚×‚Ä“WŠJv‚ð‰Ÿ‚µ‚Ä‚©‚çA“WŠJŒã‚ÌƒtƒHƒ‹ƒ_“à‚ÅŽÀs‚µ‚Ä‚­‚¾‚³‚¢B
   pause
   exit /b 1
 )
 echo ====================================================
-echo  Lily iPad ã‚³ãƒã‚¯ãƒˆ (Node.jsä¸è¦ / Windowsæ¨™æº–ç‰ˆ)
+echo  Lily iPad ƒRƒlƒNƒg (Node.js•s—v / Windows•W€”Å)
 echo ====================================================
 echo.
+if "%PORT%"=="" set "PORT=8787"
 if "%NSIPS_DIR%"=="" (
   if exist "C:\SIPS1" (
     set "NSIPS_DIR=C:\SIPS1"
@@ -19,7 +19,8 @@ if "%NSIPS_DIR%"=="" (
     set "NSIPS_DIR=%~dp0nsips-sample"
   )
 )
-echo ç›£è¦–ãƒ•ã‚©ãƒ«ãƒ€: %NSIPS_DIR%
+echo ŠÄŽ‹ƒtƒHƒ‹ƒ_: %NSIPS_DIR%
+echo Žg—pƒ|[ƒg  : %PORT% (Žg—p’†‚Ìê‡‚ÍŽ©“®‚Å‹ó‚«ƒ|[ƒg‚ÖØ‘Ö)
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0nsips-server.ps1" -NsipsDir "%NSIPS_DIR%" -Port 3000
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0nsips-server.ps1" -NsipsDir "%NSIPS_DIR%" -Port %PORT%
 pause

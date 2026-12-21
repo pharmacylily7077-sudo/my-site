@@ -2,7 +2,7 @@
   [string]$NsipsDir = "",
   [string]$OutboxDir = "",
   [string]$SsdDir = "",
-  [int]$Port = 3000,
+  [int]$Port = 8787,
   [int]$MaxFiles = 120,
   [switch]$PickFolder
 )
@@ -188,22 +188,81 @@ function Get-MimeType([string]$ext) {
   }
 }
 
-$listener = New-Object System.Net.HttpListener
-$prefixLan = "http://+:$Port/"
-$listener.Prefixes.Add($prefixLan)
-
-try {
-  $listener.Start()
-} catch {
-  Write-Host ""
-  Write-Host "[!] ポート $Port の待受権限が不足しています。" -ForegroundColor Yellow
-  Write-Host "    iPad から LAN 接続するには、初回のみ以下のコマンドを" -ForegroundColor Yellow
-  Write-Host "    『管理者として実行』したバッチ (setup-windows-lan.bat) で許可してください。" -ForegroundColor Yellow
-  Write-Host "    フォールバックとして localhost のみで起動を試みます..." -ForegroundColor Cyan
-  $listener = New-Object System.Net.HttpListener
-  $listener.Prefixes.Add("http://localhost:$Port/")
-  $listener.Start()
+$tryPorts = @()
+foreach ($cand in @($Port, ($Port + 1), ($Port + 2), 8787, 8788, 3000)) {
+  if ($cand -gt 0 -and $cand -le 65535 -and -not ($tryPorts -contains $cand)) {
+    $tryPorts += $cand
+  }
 }
+
+$listener = $null
+$boundPort = $null
+$accessDenied = $false
+
+foreach ($p in $tryPorts) {
+  $l = New-Object System.Net.HttpListener
+  $l.Prefixes.Add("http://+:$p/")
+  try {
+    $l.Start()
+    $listener = $l
+    $boundPort = $p
+    break
+  } catch {
+    $msg = $_.Exception.Message
+    $errCode = 0
+    if ($_.Exception -is [System.Net.HttpListenerException]) {
+      $errCode = $_.Exception.ErrorCode
+    } elseif ($_.Exception.InnerException -is [System.Net.HttpListenerException]) {
+      $errCode = $_.Exception.InnerException.ErrorCode
+    }
+    try { $l.Close() } catch {}
+
+    if ($errCode -eq 5 -or $msg -match 'Access is denied|アクセスが拒否') {
+      $accessDenied = $true
+      break
+    } elseif ($errCode -eq 32 -or $msg -match 'another process|別のプロセス|already exists|使用されて') {
+      Write-Host "[!] ポート $p は別アプリが使用中のため、次のポートを試します..." -ForegroundColor Yellow
+      continue
+    } else {
+      Write-Host "[!] ポート $p で起動できませんでした ($msg)。次のポートを試します..." -ForegroundColor Yellow
+      continue
+    }
+  }
+}
+
+if ($null -eq $listener) {
+  if ($accessDenied) {
+    Write-Host ""
+    Write-Host "[!] ポート $Port の待受権限が不足しています。" -ForegroundColor Yellow
+    Write-Host "    iPad から LAN 接続するには、初回のみ以下のコマンドを" -ForegroundColor Yellow
+    Write-Host "    『管理者として実行』したバッチ (setup-windows-lan.bat) で許可してください。" -ForegroundColor Yellow
+    Write-Host "    フォールバックとして localhost のみで起動を試みます..." -ForegroundColor Cyan
+  } else {
+    Write-Host ""
+    Write-Host "[!] LAN待受ポートの確保に失敗したため、localhost のみで起動を試みます..." -ForegroundColor Yellow
+  }
+
+  foreach ($p in $tryPorts) {
+    $l = New-Object System.Net.HttpListener
+    $l.Prefixes.Add("http://localhost:$p/")
+    try {
+      $l.Start()
+      $listener = $l
+      $boundPort = $p
+      break
+    } catch {
+      $msg = $_.Exception.Message
+      try { $l.Close() } catch {}
+      Write-Host "[!] localhost:$p も使用中です ($msg)。次のポートを試します..." -ForegroundColor Yellow
+    }
+  }
+}
+
+if ($null -eq $listener) {
+  throw "利用可能なポートが見つかりませんでした。試行ポート: $($tryPorts -join ', ')"
+}
+
+$Port = $boundPort
 
 $ips = Get-LocalLanIps
 Write-Host "====================================================" -ForegroundColor Cyan
