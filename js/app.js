@@ -58,9 +58,7 @@
     hwWidth: 3,
     hwEraser: false,
     hwPencilOnly: false,
-    voiceTarget: 'S',
-    voiceInterim: '',
-    voiceListening: false,
+    noteTarget: 'S',
     soundEnabled: true,
     newlyAddedIds: new Set(),
     manualSoapOverrides: new Set(),
@@ -85,7 +83,6 @@
   let activeHandwritingPad = null;
   let persistDebounceTimer = null;
   let hwPersistTimer = null;
-  let voiceController = null;
 
   const els = {
     appShell: document.getElementById('appShell'),
@@ -512,38 +509,9 @@
     el.style.height = `${Math.max(88, Math.min(360, el.scrollHeight + 2))}px`;
   }
 
-  function isWebSpeechMode() {
-    return Boolean(
-      voiceController &&
-        typeof voiceController.isWebSpeechAvailable === 'function' &&
-        voiceController.isWebSpeechAvailable()
-    );
-  }
-
-  function updateVoiceButtonsUi() {
-    const mainBtn = document.getElementById('voiceDictateBtn');
-    const interimEl = document.getElementById('voiceInterimText');
-    if (mainBtn) {
-      mainBtn.classList.toggle('is-recording', state.voiceListening);
-      mainBtn.textContent = state.voiceListening
-        ? `⏹ 音声停止 (【${state.voiceTarget}】)`
-        : isWebSpeechMode()
-        ? '🎙 音声入力'
-        : '🎙 キーボード音声入力';
-    }
-    if (interimEl) {
-      interimEl.textContent = state.voiceInterim
-        ? `認識中: ${state.voiceInterim}`
-        : state.voiceListening
-        ? `【${state.voiceTarget}】へ聞き取り中...`
-        : '';
-    }
-    document.querySelectorAll('.voice-target-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.getAttribute('data-voice-target') === state.voiceTarget);
-    });
-    document.querySelectorAll('.soap-inline-mic').forEach((btn) => {
-      const key = btn.getAttribute('data-inline-mic');
-      btn.classList.toggle('is-recording', state.voiceListening && state.voiceTarget === key);
+  function updateNoteTargetUi() {
+    document.querySelectorAll('[data-note-target]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-note-target') === state.noteTarget);
     });
   }
 
@@ -595,39 +563,6 @@
       pastedToPharmy: Boolean(w.pastedToPharmy),
       hwLen: Array.isArray(w.handwritingStrokes) ? w.handwritingStrokes.length : 0,
     });
-  }
-
-  function focusSoapSectionInput(sectionKey) {
-    const key = ['S', 'O', 'A', 'P'].includes(sectionKey) ? sectionKey : 'S';
-    if (state.soapView === 'split') {
-      const el = document.getElementById(`soapSection${key}`);
-      if (el) {
-        const trimmed = el.value.trim();
-        if (
-          (key === 'S' && trimmed === '体調確認中（様子・訴えチップをタップして追記）') ||
-          (key === 'P' &&
-            trimmed === '各薬剤の用法・用量および注意点を説明（指導チップをタップして追記）。')
-        ) {
-          el.value = '';
-        }
-        el.focus();
-        try {
-          el.setSelectionRange(el.value.length, el.value.length);
-        } catch (_) {}
-        return true;
-      }
-    }
-    const quick = document.getElementById('quickNoteInput');
-    if (quick) {
-      quick.focus();
-      return true;
-    }
-    const full = document.getElementById('soapTextarea');
-    if (full) {
-      full.focus();
-      return true;
-    }
-    return false;
   }
 
   function schedulePersistWorkflow(rawRx, nextWf, delayMs) {
@@ -862,28 +797,24 @@
             <div class="soap-field-card">
               <div class="soap-field-header">
                 <span class="soap-field-title"><span class="soap-letter-badge is-s">S</span>主観情報（訴え・様子）</span>
-                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'S' ? 'is-recording' : ''}" data-inline-mic="S" title="【S】へ音声入力">🎙</button>
               </div>
               <textarea id="soapSectionS" class="soap-section-textarea" data-soap-sec="S" spellcheck="false">${escapeHtml(sections.S)}</textarea>
             </div>
             <div class="soap-field-card">
               <div class="soap-field-header">
                 <span class="soap-field-title"><span class="soap-letter-badge is-o">O</span>客観情報（処方・数値・監査）</span>
-                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'O' ? 'is-recording' : ''}" data-inline-mic="O" title="【O】へ音声入力">🎙</button>
               </div>
               <textarea id="soapSectionO" class="soap-section-textarea" data-soap-sec="O" spellcheck="false">${escapeHtml(sections.O)}</textarea>
             </div>
             <div class="soap-field-card">
               <div class="soap-field-header">
                 <span class="soap-field-title"><span class="soap-letter-badge is-a">A</span>薬学的評価・算定根拠</span>
-                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'A' ? 'is-recording' : ''}" data-inline-mic="A" title="【A】へ音声入力">🎙</button>
               </div>
               <textarea id="soapSectionA" class="soap-section-textarea" data-soap-sec="A" spellcheck="false">${escapeHtml(sections.A)}</textarea>
             </div>
             <div class="soap-field-card">
               <div class="soap-field-header">
                 <span class="soap-field-title"><span class="soap-letter-badge is-p">P</span>指導内容・次回確認計画</span>
-                <button type="button" class="soap-inline-mic ${state.voiceListening && state.voiceTarget === 'P' ? 'is-recording' : ''}" data-inline-mic="P" title="【P】へ音声入力">🎙</button>
               </div>
               <textarea id="soapSectionP" class="soap-section-textarea" data-soap-sec="P" spellcheck="false">${escapeHtml(sections.P)}</textarea>
             </div>
@@ -1001,31 +932,17 @@
 
         <div class="voice-bar">
           <div class="voice-controls-row">
-            <button id="voiceDictateBtn" type="button" class="btn-voice ${state.voiceListening ? 'is-recording' : ''}">
-              ${
-                state.voiceListening
-                  ? `⏹ 音声停止 (【${escapeHtml(state.voiceTarget)}】)`
-                  : isWebSpeechMode()
-                  ? '🎙 音声入力'
-                  : '🎙 キーボード音声入力'
-              }
-            </button>
-            <div class="voice-target-group" role="group" aria-label="音声・メモ追記先">
+            <span class="voice-interim">追記先:</span>
+            <div class="voice-target-group" role="group" aria-label="メモ追記先">
               ${['S', 'O', 'A', 'P']
                 .map(
-                  (k) => `<button type="button" class="voice-target-btn ${state.voiceTarget === k ? 'is-active' : ''}" data-voice-target="${k}">${k}</button>`
+                  (k) => `<button type="button" class="voice-target-btn ${state.noteTarget === k ? 'is-active' : ''}" data-note-target="${k}">${k}</button>`
                 )
                 .join('')}
             </div>
-            <span id="voiceInterimText" class="voice-interim">${escapeHtml(state.voiceInterim)}</span>
           </div>
-          ${
-            isWebSpeechMode()
-              ? ''
-              : '<div class="voice-lan-hint">💡 LAN(http)接続中は、上のボタンまたは各枠をタップ → <strong>iPadキーボード右下の 🎙 マイク</strong>で音声入力できます（オフライン高精度）</div>'
-          }
           <div class="quick-note-row">
-            <input id="quickNoteInput" type="text" class="quick-note-input" placeholder="スクリブル / 音声入力 / 短文メモをここに入力して【${escapeHtml(state.voiceTarget)}】へ追記...">
+            <input id="quickNoteInput" type="text" class="quick-note-input" placeholder="スクリブル / 短文メモをここに入力して【${escapeHtml(state.noteTarget)}】へ追記...">
             <button id="quickNoteAddBtn" type="button" class="btn-primary-sm">追記</button>
           </div>
           <div class="quick-phrase-strip">${quickPhrasesHtml}</div>
@@ -1177,31 +1094,13 @@
       });
     });
 
-    // Bind voice bar controls
-    const voiceBtn = document.getElementById('voiceDictateBtn');
-    if (voiceBtn && voiceController) {
-      voiceBtn.addEventListener('mousedown', (e) => e.preventDefault());
-      voiceBtn.addEventListener('click', () => {
-        voiceController.toggle(state.voiceTarget);
-      });
-    }
-    els.detailScroll.querySelectorAll('[data-voice-target]').forEach((btn) => {
+    els.detailScroll.querySelectorAll('[data-note-target]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-voice-target');
-        state.voiceTarget = key;
-        if (voiceController) voiceController.setTarget(key);
+        const key = btn.getAttribute('data-note-target');
+        state.noteTarget = key;
         const qInput = document.getElementById('quickNoteInput');
-        if (qInput) qInput.placeholder = `スクリブル / 音声入力 / 短文メモをここに入力して【${key}】へ追記...`;
-        updateVoiceButtonsUi();
-      });
-    });
-    els.detailScroll.querySelectorAll('[data-inline-mic]').forEach((btn) => {
-      btn.addEventListener('mousedown', (e) => e.preventDefault());
-      btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-inline-mic');
-        state.voiceTarget = key;
-        if (voiceController) voiceController.toggle(key);
-        updateVoiceButtonsUi();
+        if (qInput) qInput.placeholder = `スクリブル / 短文メモをここに入力して【${key}】へ追記...`;
+        updateNoteTargetUi();
       });
     });
 
@@ -1211,7 +1110,7 @@
       if (!quickNoteInput) return;
       const val = quickNoteInput.value.trim();
       if (!val) return;
-      appendTextToSoapSection(rawRx, state.voiceTarget, val, `【${state.voiceTarget}】へ追記しました`);
+      appendTextToSoapSection(rawRx, state.noteTarget, val, `【${state.noteTarget}】へ追記しました`);
       quickNoteInput.value = '';
     };
     if (quickNoteAddBtn) quickNoteAddBtn.addEventListener('click', submitQuickNote);
@@ -1226,7 +1125,7 @@
 
     els.detailScroll.querySelectorAll('[data-qp-text]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const sec = btn.getAttribute('data-qp-section') || state.voiceTarget;
+        const sec = btn.getAttribute('data-qp-section') || state.noteTarget;
         const txt = btn.getAttribute('data-qp-text') || '';
         appendTextToSoapSection(rawRx, sec, txt, `【${sec}】へ定型文を追記しました`);
       });
@@ -2162,35 +2061,6 @@
     renderDetail();
   }
 
-  function initVoiceController() {
-    if (!window.IpadInput || typeof window.IpadInput.createVoiceController !== 'function') return;
-    voiceController = window.IpadInput.createVoiceController({
-      onStateChange: ({ listening, target }) => {
-        state.voiceListening = listening;
-        if (target) state.voiceTarget = target;
-        updateVoiceButtonsUi();
-      },
-      onInterim: (text) => {
-        state.voiceInterim = text;
-        updateVoiceButtonsUi();
-      },
-      onResult: (text, target) => {
-        const rawRx = getSelectedRx();
-        if (!rawRx) return;
-        appendTextToSoapSection(rawRx, target || state.voiceTarget, text, `音声入力を【${target || state.voiceTarget}】へ追記しました`);
-      },
-      onUnsupported: () => {
-        focusSoapSectionInput(state.voiceTarget);
-        showToast(
-          `【${state.voiceTarget}】欄を開きました → iPadキーボード右下の 🎙 マイクを押して話してください`
-        );
-      },
-      onError: (err) => {
-        showToast(`音声認識エラー: ${err}`);
-      },
-    });
-  }
-
   function bindEvents() {
     els.searchInput.addEventListener('input', (e) => {
       state.search = e.target.value;
@@ -2514,7 +2384,6 @@
       clearLocalWorkflowStorage();
     }
     updatePrivacyUi();
-    initVoiceController();
     bindEvents();
     const connected = await tryConnectLiveServer();
     if (!connected) {
